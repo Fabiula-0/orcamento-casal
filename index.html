@@ -307,7 +307,7 @@
     };
 
     function getConfig() {
-      const raw = localStorage.getItem("casal_budget_cfg_v6") || localStorage.getItem("casal_budget_cfg_v5") || localStorage.getItem("casal_budget_cfg_v4");
+      const raw = localStorage.getItem("casal_budget_cfg_v7") || localStorage.getItem("casal_budget_cfg_v6") || localStorage.getItem("casal_budget_cfg_v5");
       if (raw) {
         const parsed = JSON.parse(raw);
         parsed.scriptUrl = (parsed.scriptUrl && parsed.scriptUrl.trim()) ? parsed.scriptUrl.trim() : DEFAULT_SCRIPT_URL;
@@ -323,7 +323,7 @@
       const scriptUrl = document.getElementById("cfgScriptUrl").value.trim() || DEFAULT_SCRIPT_URL;
 
       const cfg = { user1, user2, activeUser, scriptUrl };
-      localStorage.setItem("casal_budget_cfg_v6", JSON.stringify(cfg));
+      localStorage.setItem("casal_budget_cfg_v7", JSON.stringify(cfg));
       document.getElementById("setupModal").classList.add("hidden");
       initApp();
     }
@@ -350,7 +350,7 @@
       const cfg = getConfig();
       if (!cfg) return;
       cfg.activeUser = cfg.activeUser === "user1" ? "user2" : "user1";
-      localStorage.setItem("casal_budget_cfg_v6", JSON.stringify(cfg));
+      localStorage.setItem("casal_budget_cfg_v7", JSON.stringify(cfg));
       updateUserHeader();
     }
 
@@ -367,10 +367,10 @@
       el.className = `block text-[11px] font-medium min-h-[16px] ${isError ? "text-amber-300" : "text-emerald-200"}`;
     }
 
-    // GRAVAÇÃO VIA POST (SEM PREFLIGHT CORS)
+    // GRAVAÇÃO VIA POST (SEM CREDENTIALS PARA EVITAR BLOQUEIO DE MÚLTIPLAS CONTAS GOOGLE)
     async function saveData() {
       appData.updatedAt = Date.now();
-      localStorage.setItem("casal_budget_data_v6", JSON.stringify(appData));
+      localStorage.setItem("casal_budget_data_v7", JSON.stringify(appData));
       render();
 
       const cfg = getConfig();
@@ -382,6 +382,7 @@
         await fetch(targetUrl, {
           method: "POST",
           mode: "no-cors",
+          credentials: "omit",
           headers: { "Content-Type": "text/plain;charset=utf-8" },
           body: JSON.stringify(appData)
         });
@@ -395,11 +396,11 @@
       }
     }
 
-    // LEITURA DIRETA VIA FETCH GET
+    // LEITURA DIRETA ANÔNIMA (credentials: "omit" IGNORA CONFLITO DE VÁRIAS CONTAS GOOGLE NO CELULAR)
     async function syncFromCloud(showFeedback = false) {
       if (isSaving) return;
 
-      const localRaw = localStorage.getItem("casal_budget_data_v6") || localStorage.getItem("casal_budget_data_v5");
+      const localRaw = localStorage.getItem("casal_budget_data_v7") || localStorage.getItem("casal_budget_data_v6");
       if (localRaw && (!appData.budgets || Object.keys(appData.budgets).length === 0)) {
         appData = JSON.parse(localRaw);
       }
@@ -411,6 +412,8 @@
       try {
         const res = await fetch(targetUrl, {
           method: "GET",
+          credentials: "omit",
+          cache: "no-store",
           redirect: "follow"
         });
 
@@ -419,7 +422,8 @@
         try {
           cloudData = JSON.parse(rawText);
         } catch (parseErr) {
-          throw new Error("Resposta inválida (verifique permissão Pública no Apps Script)");
+          console.warn("Texto recebido não é JSON:", rawText.slice(0, 200));
+          throw new Error("A célula A1 não contém JSON válido");
         }
 
         const cloudHasBudgets = cloudData && cloudData.budgets && Object.keys(cloudData.budgets).length > 0;
@@ -432,7 +436,7 @@
               budgets: cloudData.budgets || {},
               expenses: cloudData.expenses || {}
             };
-            localStorage.setItem("casal_budget_data_v6", JSON.stringify(appData));
+            localStorage.setItem("casal_budget_data_v7", JSON.stringify(appData));
           } else {
             await saveData();
           }
