@@ -17,6 +17,7 @@
     body { font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
     .sortable-ghost { opacity: 0.4; transform: scale(0.98); }
     .sortable-chosen { box-shadow: 0 10px 25px -5px rgba(79, 70, 229, 0.25); }
+    .drag-handle { user-select: none; -webkit-user-select: none; }
   </style>
 </head>
 <body class="bg-slate-50 dark:bg-black text-slate-800 dark:text-zinc-100 pb-24 transition-colors duration-200">
@@ -36,7 +37,7 @@
       <div class="space-y-4 text-sm">
         <div class="bg-indigo-50 dark:bg-zinc-800/80 p-3.5 rounded-xl text-indigo-900 dark:text-zinc-100">
           <p class="font-semibold mb-1">1. Identificação do Casal</p>
-          <p class="text-xs text-indigo-700 dark:text-zinc-400 mb-3">Defina os nomes e escolha quem está usando este celular:</p>
+          <p class="text-xs text-indigo-700 dark:text-zinc-400 mb-3">Defina os nomes e escolha quem está usando este aparelho:</p>
           <div class="grid grid-cols-2 gap-2 mb-3">
             <div>
               <label class="block text-xs font-medium mb-1">Nome Pessoa 1</label>
@@ -153,7 +154,7 @@
       <div class="flex items-center justify-between">
         <div>
           <h2 class="font-bold text-slate-800 dark:text-zinc-100 text-base">Saldos por Tema</h2>
-          <p class="text-[11px] text-slate-400 dark:text-zinc-500">Segure e arraste os pontinhos para reordenar</p>
+          <p class="text-[11px] text-slate-400 dark:text-zinc-500">Arraste os pontinhos ou use as setas para mudar a ordem</p>
         </div>
         <button onclick="openThemeModal()" class="text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-2 rounded-xl flex items-center gap-1 shadow-sm transition">
           <i data-lucide="plus" class="w-4 h-4"></i> Novo Tema
@@ -340,7 +341,7 @@
     let isSaving = false;
     let appData = {
       updatedAt: 0,
-      themeOrder: [], // Guarda a sequência personalizada dos IDs dos temas
+      themeOrder: [],
       budgets: {},
       expenses: {}
     };
@@ -353,7 +354,6 @@
       saude: { name: "Saúde e Farmácia", limit: 400, weeklyEnabled: false, weeklyLimit: 0, color: "#e11d48", order: 4 }
     };
 
-    // MODO ESCURO (FUNDO PRETO)
     function initThemePreference() {
       const isDark = localStorage.getItem("casal_budget_dark") === "true";
       if (isDark) {
@@ -377,7 +377,6 @@
       lucide.createIcons();
     }
 
-    // CALCULA QUAL SEMANA DO MÊS (1 A 4) UMA DATA PERTENCE
     function getWeekOfMonth(dateStr) {
       const day = parseInt(dateStr.split("-")[2], 10) || 1;
       if (day <= 7) return 1;
@@ -410,7 +409,7 @@
     }
 
     function getConfig() {
-      const raw = localStorage.getItem("casal_budget_cfg_v10") || localStorage.getItem("casal_budget_cfg_v9") || localStorage.getItem("casal_budget_cfg_v8");
+      const raw = localStorage.getItem("casal_budget_cfg_v11") || localStorage.getItem("casal_budget_cfg_v10") || localStorage.getItem("casal_budget_cfg_v9");
       if (raw) {
         const parsed = JSON.parse(raw);
         parsed.scriptUrl = (parsed.scriptUrl && parsed.scriptUrl.trim()) ? parsed.scriptUrl.trim() : DEFAULT_SCRIPT_URL;
@@ -426,7 +425,7 @@
       const scriptUrl = document.getElementById("cfgScriptUrl").value.trim() || DEFAULT_SCRIPT_URL;
 
       const cfg = { user1, user2, activeUser, scriptUrl };
-      localStorage.setItem("casal_budget_cfg_v10", JSON.stringify(cfg));
+      localStorage.setItem("casal_budget_cfg_v11", JSON.stringify(cfg));
       document.getElementById("setupModal").classList.add("hidden");
       initApp();
     }
@@ -453,7 +452,7 @@
       const cfg = getConfig();
       if (!cfg) return;
       cfg.activeUser = cfg.activeUser === "user1" ? "user2" : "user1";
-      localStorage.setItem("casal_budget_cfg_v10", JSON.stringify(cfg));
+      localStorage.setItem("casal_budget_cfg_v11", JSON.stringify(cfg));
       updateUserHeader();
     }
 
@@ -472,7 +471,7 @@
 
     async function saveData() {
       appData.updatedAt = Date.now();
-      localStorage.setItem("casal_budget_data_v10", JSON.stringify(appData));
+      localStorage.setItem("casal_budget_data_v11", JSON.stringify(appData));
       render();
 
       const cfg = getConfig();
@@ -501,7 +500,7 @@
     async function syncFromCloud(showFeedback = false) {
       if (isSaving) return;
 
-      const localRaw = localStorage.getItem("casal_budget_data_v10") || localStorage.getItem("casal_budget_data_v9") || localStorage.getItem("casal_budget_data_v8");
+      const localRaw = localStorage.getItem("casal_budget_data_v11") || localStorage.getItem("casal_budget_data_v10") || localStorage.getItem("casal_budget_data_v9");
       if (localRaw && (!appData.budgets || Object.keys(appData.budgets).length === 0)) {
         appData = JSON.parse(localRaw);
       }
@@ -537,7 +536,7 @@
               budgets: cloudData.budgets || {},
               expenses: cloudData.expenses || {}
             };
-            localStorage.setItem("casal_budget_data_v10", JSON.stringify(appData));
+            localStorage.setItem("casal_budget_data_v11", JSON.stringify(appData));
           } else {
             await saveData();
           }
@@ -631,7 +630,6 @@
       return "bg-emerald-500";
     }
 
-    // ORDENA OS TEMAS CONFORME A SEQUÊNCIA ARRASTADA PELO USUÁRIO
     function getOrderedThemeEntries(themesObj) {
       const entries = Object.entries(themesObj || {});
       const orderList = Array.isArray(appData.themeOrder) ? appData.themeOrder : [];
@@ -646,6 +644,30 @@
       });
     }
 
+    // MOVER TEMA COM CLIQUE (PARA COMPUTADOR E CELULAR)
+    function moveTheme(themeId, direction) {
+      const mKey = getMonthKey(currentDate);
+      const themes = appData.budgets[mKey] || {};
+      const orderedIds = getOrderedThemeEntries(themes).map(([id]) => id);
+      const idx = orderedIds.indexOf(themeId);
+      if (idx === -1) return;
+
+      const targetIdx = idx + direction;
+      if (targetIdx < 0 || targetIdx >= orderedIds.length) return;
+
+      // Troca de posição
+      [orderedIds[idx], orderedIds[targetIdx]] = [orderedIds[targetIdx], orderedIds[idx]];
+
+      appData.themeOrder = orderedIds;
+      orderedIds.forEach((id, index) => {
+        if (appData.budgets[mKey][id]) {
+          appData.budgets[mKey][id].order = index;
+        }
+      });
+
+      saveData();
+    }
+
     function initSortableThemes() {
       const grid = document.getElementById("themesGrid");
       if (!grid || typeof Sortable === "undefined") return;
@@ -657,6 +679,9 @@
       sortableInstance = new Sortable(grid, {
         animation: 180,
         handle: ".drag-handle",
+        forceFallback: true,
+        fallbackOnBody: true,
+        swapThreshold: 0.65,
         ghostClass: "sortable-ghost",
         chosenClass: "sortable-chosen",
         onEnd: function () {
@@ -690,7 +715,7 @@
       const grid = document.getElementById("themesGrid");
       grid.innerHTML = "";
 
-      orderedThemes.forEach(([tId, theme]) => {
+      orderedThemes.forEach(([tId, theme], index) => {
         const themeExpenses = allExpenses.filter(e => e.themeId === tId);
         const spent = themeExpenses.reduce((acc, cur) => acc + Number(cur.amount), 0);
         const limit = Number(theme.limit);
@@ -703,7 +728,6 @@
         const pctUsed = limit > 0 ? Math.min(100, Math.max(0, (spent / limit) * 100)) : 100;
         const barColor = getBarColor(pctRemaining);
 
-        // BLOCO SEMANAL (SE ATIVADO NO TEMA)
         let weeklyHtml = "";
         if (theme.weeklyEnabled) {
           const activeWeek = selectedWeekByTheme[tId] || getCurrentActiveWeek(mKey);
@@ -744,25 +768,36 @@
           `;
         }
 
+        const isFirst = index === 0;
+        const isLast = index === orderedThemes.length - 1;
+
         const card = document.createElement("div");
         card.setAttribute("data-theme-id", tId);
         card.className = "bg-white dark:bg-zinc-900 rounded-2xl p-4 shadow-sm border border-slate-100 dark:border-zinc-800 flex flex-col justify-between hover:shadow-md transition";
         card.innerHTML = `
           <div>
-            <div class="flex items-center justify-between mb-2">
+            <div class="flex items-center justify-between mb-2 gap-1">
               <div class="flex items-center gap-1.5 min-w-0">
-                <button type="button" class="drag-handle cursor-grab active:cursor-grabbing p-1 -ml-1 text-slate-300 dark:text-zinc-600 hover:text-slate-500 dark:hover:text-zinc-400 touch-none" title="Arrastar para reordenar">
+                <div class="drag-handle cursor-grab active:cursor-grabbing p-1 -ml-1 text-slate-300 dark:text-zinc-600 hover:text-indigo-500 dark:hover:text-indigo-400 touch-none" title="Arraste com o mouse ou dedo para reordenar">
                   <i data-lucide="grip-vertical" class="w-4 h-4"></i>
-                </button>
+                </div>
                 <div class="flex items-center gap-2 cursor-pointer truncate" onclick="filterHistoryByTheme('${tId}')">
                   <span class="w-3 h-3 rounded-full shrink-0" style="background-color: ${theme.color}"></span>
                   <h3 class="font-bold text-slate-800 dark:text-white text-base truncate">${theme.name}</h3>
                   ${theme.weeklyEnabled ? `<span class="text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-300 font-bold shrink-0">Semanal</span>` : ""}
                 </div>
               </div>
-              <button onclick="openThemeModal('${tId}')" class="text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 p-1 shrink-0" title="Editar tema">
-                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
-              </button>
+              <div class="flex items-center gap-0.5 shrink-0">
+                <button type="button" onclick="moveTheme('${tId}', -1)" ${isFirst ? "disabled" : ""} class="p-1 text-slate-300 dark:text-zinc-600 hover:text-slate-600 dark:hover:text-zinc-300 disabled:opacity-20" title="Mover para antes">
+                  <i data-lucide="arrow-up" class="w-3.5 h-3.5"></i>
+                </button>
+                <button type="button" onclick="moveTheme('${tId}', 1)" ${isLast ? "disabled" : ""} class="p-1 text-slate-300 dark:text-zinc-600 hover:text-slate-600 dark:hover:text-zinc-300 disabled:opacity-20" title="Mover para depois">
+                  <i data-lucide="arrow-down" class="w-3.5 h-3.5"></i>
+                </button>
+                <button type="button" onclick="openThemeModal('${tId}')" class="text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 p-1" title="Editar tema">
+                  <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
             </div>
 
             <div class="cursor-pointer" onclick="filterHistoryByTheme('${tId}')">
