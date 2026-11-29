@@ -263,14 +263,14 @@
           <input id="themeLimit" type="number" step="0.01" min="0" required placeholder="1750,00" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-lg font-bold outline-none focus:border-indigo-500" />
         </div>
 
-        <!-- ESCOPO DA ALTERAÇÃO (SÓ MÊS ATUAL OU ESTE E OS PRÓXIMOS) -->
-        <div id="themeScopeBox" class="hidden bg-indigo-50/70 p-3 rounded-xl border border-indigo-100 space-y-2">
-          <label class="block text-xs font-semibold text-indigo-950">Aplicar alteração de orçamento em:</label>
-          <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+        <!-- ESCOPO DA ALTERAÇÃO (SEMPRE VISÍVEL AO EDITAR OU CRIAR) -->
+        <div id="themeScopeBox" class="bg-indigo-50 p-3.5 rounded-xl border border-indigo-200 space-y-2">
+          <label class="block text-xs font-bold text-indigo-950">Aplicar este orçamento em:</label>
+          <label class="flex items-center gap-2 text-xs font-medium text-slate-800 cursor-pointer">
             <input type="radio" name="themeScope" value="current" checked class="accent-indigo-600 w-4 h-4" />
             <span>Apenas neste mês</span>
           </label>
-          <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+          <label class="flex items-center gap-2 text-xs font-medium text-slate-800 cursor-pointer">
             <input type="radio" name="themeScope" value="future" class="accent-indigo-600 w-4 h-4" />
             <span>Este e todos os próximos meses</span>
           </label>
@@ -321,7 +321,7 @@
     };
 
     function getConfig() {
-      const raw = localStorage.getItem("casal_budget_cfg_v7") || localStorage.getItem("casal_budget_cfg_v6") || localStorage.getItem("casal_budget_cfg_v5");
+      const raw = localStorage.getItem("casal_budget_cfg_v8") || localStorage.getItem("casal_budget_cfg_v7") || localStorage.getItem("casal_budget_cfg_v6");
       if (raw) {
         const parsed = JSON.parse(raw);
         parsed.scriptUrl = (parsed.scriptUrl && parsed.scriptUrl.trim()) ? parsed.scriptUrl.trim() : DEFAULT_SCRIPT_URL;
@@ -337,7 +337,7 @@
       const scriptUrl = document.getElementById("cfgScriptUrl").value.trim() || DEFAULT_SCRIPT_URL;
 
       const cfg = { user1, user2, activeUser, scriptUrl };
-      localStorage.setItem("casal_budget_cfg_v7", JSON.stringify(cfg));
+      localStorage.setItem("casal_budget_cfg_v8", JSON.stringify(cfg));
       document.getElementById("setupModal").classList.add("hidden");
       initApp();
     }
@@ -364,7 +364,7 @@
       const cfg = getConfig();
       if (!cfg) return;
       cfg.activeUser = cfg.activeUser === "user1" ? "user2" : "user1";
-      localStorage.setItem("casal_budget_cfg_v7", JSON.stringify(cfg));
+      localStorage.setItem("casal_budget_cfg_v8", JSON.stringify(cfg));
       updateUserHeader();
     }
 
@@ -383,7 +383,7 @@
 
     async function saveData() {
       appData.updatedAt = Date.now();
-      localStorage.setItem("casal_budget_data_v7", JSON.stringify(appData));
+      localStorage.setItem("casal_budget_data_v8", JSON.stringify(appData));
       render();
 
       const cfg = getConfig();
@@ -412,7 +412,7 @@
     async function syncFromCloud(showFeedback = false) {
       if (isSaving) return;
 
-      const localRaw = localStorage.getItem("casal_budget_data_v7") || localStorage.getItem("casal_budget_data_v6");
+      const localRaw = localStorage.getItem("casal_budget_data_v8") || localStorage.getItem("casal_budget_data_v7");
       if (localRaw && (!appData.budgets || Object.keys(appData.budgets).length === 0)) {
         appData = JSON.parse(localRaw);
       }
@@ -434,7 +434,6 @@
         try {
           cloudData = JSON.parse(rawText);
         } catch (parseErr) {
-          console.warn("Texto recebido não é JSON:", rawText.slice(0, 200));
           throw new Error("A célula A1 não contém JSON válido");
         }
 
@@ -448,7 +447,7 @@
               budgets: cloudData.budgets || {},
               expenses: cloudData.expenses || {}
             };
-            localStorage.setItem("casal_budget_data_v7", JSON.stringify(appData));
+            localStorage.setItem("casal_budget_data_v8", JSON.stringify(appData));
           } else {
             await saveData();
           }
@@ -844,7 +843,9 @@
     function openThemeModal(themeId = null) {
       const mKey = getMonthKey(currentDate);
       document.getElementById("editThemeId").value = themeId || "";
-      const scopeBox = document.getElementById("themeScopeBox");
+
+      const defaultRadio = document.querySelector('input[name="themeScope"][value="current"]');
+      if (defaultRadio) defaultRadio.checked = true;
 
       if (themeId && appData.budgets[mKey][themeId]) {
         const t = appData.budgets[mKey][themeId];
@@ -853,18 +854,12 @@
         document.getElementById("themeLimit").value = t.limit;
         selectColor(t.color);
         document.getElementById("deleteThemeBtn").classList.remove("hidden");
-
-        // Mostra opção de aplicar só neste mês ou neste e nos próximos
-        scopeBox.classList.remove("hidden");
-        const defaultRadio = document.querySelector('input[name="themeScope"][value="current"]');
-        if (defaultRadio) defaultRadio.checked = true;
       } else {
         document.getElementById("themeModalTitle").innerText = "Novo Tema";
         document.getElementById("themeName").value = "";
         document.getElementById("themeLimit").value = "";
         selectColor("#4f46e5");
         document.getElementById("deleteThemeBtn").classList.add("hidden");
-        scopeBox.classList.add("hidden");
       }
       document.getElementById("themeModal").classList.remove("hidden");
     }
@@ -895,17 +890,21 @@
       const id = editId || "tema_" + Date.now();
       appData.budgets[mKey][id] = { name, limit, color };
 
-      if (editId) {
-        const scopeEl = document.querySelector('input[name="themeScope"]:checked');
-        const scope = scopeEl ? scopeEl.value : "current";
+      const scopeEl = document.querySelector('input[name="themeScope"]:checked');
+      const scope = scopeEl ? scopeEl.value : "current";
 
-        if (scope === "future") {
-          Object.keys(appData.budgets).forEach(targetMKey => {
-            if (targetMKey > mKey) {
-              if (!appData.budgets[targetMKey]) appData.budgets[targetMKey] = {};
-              appData.budgets[targetMKey][id] = { name, limit, color };
-            }
-          });
+      if (scope === "future") {
+        // Atualiza em todos os meses futuros já existentes e garante nos próximos 12 meses
+        Object.keys(appData.budgets).forEach(targetMKey => {
+          if (targetMKey > mKey) {
+            if (!appData.budgets[targetMKey]) appData.budgets[targetMKey] = {};
+            appData.budgets[targetMKey][id] = { name, limit, color };
+          }
+        });
+        for (let i = 1; i <= 12; i++) {
+          const futureKey = addMonthsToKey(mKey, i);
+          ensureMonthThemes(futureKey, false);
+          appData.budgets[futureKey][id] = { name, limit, color };
         }
       }
 
