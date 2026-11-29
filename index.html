@@ -48,8 +48,8 @@
 
         <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200">
           <p class="font-semibold text-slate-800 mb-1">2. Link da Planilha Google (Sincronização)</p>
-          <p class="text-xs text-slate-500 mb-2">Cole abaixo a URL gerada no Google Apps Script:</p>
-          <input id="cfgScriptUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full p-2.5 rounded-lg border border-slate-300 text-xs font-mono bg-white focus:ring-2 focus:ring-indigo-500 outline-none" />
+          <p class="text-xs text-slate-500 mb-2">URL já vinculada automaticamente à sua planilha:</p>
+          <input id="cfgScriptUrl" type="url" value="https://script.google.com/macros/s/AKfycbxPxccyWH98X9qlNNb4fPYEj0I84itJ1aBXG9ZYdRQRahhPWg_FgYsvlMPgPt-q7GOj/exec" class="w-full p-2.5 rounded-lg border border-slate-300 text-xs font-mono bg-white focus:ring-2 focus:ring-indigo-500 outline-none" />
         </div>
 
         <button onclick="saveConfig()" class="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl shadow-md transition">
@@ -287,6 +287,8 @@
   </div>
 
   <script>
+    const DEFAULT_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxPxccyWH98X9qlNNb4fPYEj0I84itJ1aBXG9ZYdRQRahhPWg_FgYsvlMPgPt-q7GOj/exec";
+
     let currentDate = new Date();
     let selectedThemeFilter = null;
     let isSaving = false;
@@ -305,23 +307,23 @@
     };
 
     function getConfig() {
-      const raw = localStorage.getItem("casal_budget_cfg_v4") || localStorage.getItem("casal_budget_cfg_v3") || localStorage.getItem("casal_budget_cfg_v2");
+      const raw = localStorage.getItem("casal_budget_cfg_v5") || localStorage.getItem("casal_budget_cfg_v4") || localStorage.getItem("casal_budget_cfg_v3");
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (parsed.scriptUrl) parsed.scriptUrl = parsed.scriptUrl.trim();
+        parsed.scriptUrl = (parsed.scriptUrl && parsed.scriptUrl.trim()) ? parsed.scriptUrl.trim() : DEFAULT_SCRIPT_URL;
         return parsed;
       }
       return null;
     }
 
     function saveConfig() {
-      const user1 = document.getElementById("cfgUser1").value.trim() || "Pessoa 1";
-      const user2 = document.getElementById("cfgUser2").value.trim() || "Pessoa 2";
+      const user1 = document.getElementById("cfgUser1").value.trim() || "Fabíula";
+      const user2 = document.getElementById("cfgUser2").value.trim() || "Samuel";
       const activeUser = document.getElementById("cfgActiveUser").value;
-      const scriptUrl = document.getElementById("cfgScriptUrl").value.trim();
+      const scriptUrl = document.getElementById("cfgScriptUrl").value.trim() || DEFAULT_SCRIPT_URL;
 
       const cfg = { user1, user2, activeUser, scriptUrl };
-      localStorage.setItem("casal_budget_cfg_v4", JSON.stringify(cfg));
+      localStorage.setItem("casal_budget_cfg_v5", JSON.stringify(cfg));
       document.getElementById("setupModal").classList.add("hidden");
       initApp();
     }
@@ -332,8 +334,10 @@
         document.getElementById("cfgUser1").value = cfg.user1;
         document.getElementById("cfgUser2").value = cfg.user2;
         document.getElementById("cfgActiveUser").value = cfg.activeUser;
-        document.getElementById("cfgScriptUrl").value = cfg.scriptUrl || "";
+        document.getElementById("cfgScriptUrl").value = cfg.scriptUrl || DEFAULT_SCRIPT_URL;
         document.getElementById("closeSetupBtn").classList.remove("hidden");
+      } else {
+        document.getElementById("cfgScriptUrl").value = DEFAULT_SCRIPT_URL;
       }
       document.getElementById("setupModal").classList.remove("hidden");
     }
@@ -346,7 +350,7 @@
       const cfg = getConfig();
       if (!cfg) return;
       cfg.activeUser = cfg.activeUser === "user1" ? "user2" : "user1";
-      localStorage.setItem("casal_budget_cfg_v4", JSON.stringify(cfg));
+      localStorage.setItem("casal_budget_cfg_v5", JSON.stringify(cfg));
       updateUserHeader();
     }
 
@@ -363,13 +367,12 @@
       el.className = `block text-[11px] font-medium min-h-[16px] ${isError ? "text-amber-300" : "text-emerald-200"}`;
     }
 
-    // COMUNICAÇÃO VIA JSONP (ZERO BLOQUEIO DE CORS EM QUALQUER CELULAR)
-    function callAppsScript(baseUrl, params = {}) {
+    // LEITURA VIA JSONP (SEM BLOQUEIO DE REDIRECIONAMENTO DO GOOGLE)
+    function callAppsScriptRead(baseUrl) {
       return new Promise((resolve, reject) => {
         const cbName = "cb_" + Date.now() + "_" + Math.floor(Math.random() * 10000);
-        const query = new URLSearchParams({ ...params, callback: cbName });
         const sep = baseUrl.includes("?") ? "&" : "?";
-        const fullUrl = `${baseUrl}${sep}${query.toString()}`;
+        const fullUrl = `${baseUrl}${sep}action=read&callback=${cbName}`;
 
         const script = document.createElement("script");
         const timer = setTimeout(() => {
@@ -398,20 +401,23 @@
       });
     }
 
+    // GRAVAÇÃO VIA POST (SEM LIMITE DE TAMANHO DE URL)
     async function saveData() {
       appData.updatedAt = Date.now();
-      localStorage.setItem("casal_budget_data_v4", JSON.stringify(appData));
+      localStorage.setItem("casal_budget_data_v5", JSON.stringify(appData));
       render();
 
       const cfg = getConfig();
-      if (!cfg || !cfg.scriptUrl) return;
+      const targetUrl = (cfg && cfg.scriptUrl) ? cfg.scriptUrl : DEFAULT_SCRIPT_URL;
 
       isSaving = true;
       setStatus("Salvando na planilha...");
       try {
-        await callAppsScript(cfg.scriptUrl, {
-          action: "save",
-          payload: JSON.stringify(appData)
+        await fetch(targetUrl, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain" },
+          body: JSON.stringify(appData)
         });
         setStatus("Salvo na nuvem ✓");
         setTimeout(() => setStatus(""), 2500);
@@ -426,21 +432,17 @@
     async function syncFromCloud(showFeedback = false) {
       if (isSaving) return;
 
-      const localRaw = localStorage.getItem("casal_budget_data_v4") || localStorage.getItem("casal_budget_data_v3");
+      const localRaw = localStorage.getItem("casal_budget_data_v5") || localStorage.getItem("casal_budget_data_v4");
       if (localRaw && (!appData.budgets || Object.keys(appData.budgets).length === 0)) {
         appData = JSON.parse(localRaw);
       }
 
       const cfg = getConfig();
-      if (!cfg || !cfg.scriptUrl) {
-        ensureMonthThemes(getMonthKey(currentDate), false);
-        render();
-        return;
-      }
+      const targetUrl = (cfg && cfg.scriptUrl) ? cfg.scriptUrl : DEFAULT_SCRIPT_URL;
 
       if (showFeedback) setStatus("Buscando dados...");
       try {
-        const cloudData = await callAppsScript(cfg.scriptUrl, { action: "read" });
+        const cloudData = await callAppsScriptRead(targetUrl);
 
         const cloudHasBudgets = cloudData && cloudData.budgets && Object.keys(cloudData.budgets).length > 0;
         const localHasBudgets = appData && appData.budgets && Object.keys(appData.budgets).length > 0;
@@ -452,7 +454,7 @@
               budgets: cloudData.budgets || {},
               expenses: cloudData.expenses || {}
             };
-            localStorage.setItem("casal_budget_data_v4", JSON.stringify(appData));
+            localStorage.setItem("casal_budget_data_v5", JSON.stringify(appData));
           } else {
             await saveData();
           }
@@ -479,13 +481,14 @@
     function initApp() {
       const cfg = getConfig();
       if (!cfg) {
+        document.getElementById("cfgScriptUrl").value = DEFAULT_SCRIPT_URL;
         document.getElementById("setupModal").classList.remove("hidden");
         return;
       }
       updateUserHeader();
       syncFromCloud(true);
 
-      if (cfg.scriptUrl && !window._syncInterval) {
+      if (!window._syncInterval) {
         window._syncInterval = setInterval(() => syncFromCloud(false), 30000);
       }
     }
@@ -632,7 +635,7 @@
         return;
       }
 
-      const cfg = getConfig() || { user1: "Pessoa 1", user2: "Pessoa 2" };
+      const cfg = getConfig() || { user1: "Fabíula", user2: "Samuel" };
 
       filtered.forEach(exp => {
         const theme = themes[exp.themeId] || { name: "Geral", color: "#64748b" };
@@ -711,7 +714,7 @@
         select.appendChild(opt);
       });
 
-      const cfg = getConfig() || { user1: "Pessoa 1", user2: "Pessoa 2", activeUser: "user1" };
+      const cfg = getConfig() || { user1: "Fabíula", user2: "Samuel", activeUser: "user1" };
       const userSelect = document.getElementById("expUser");
       userSelect.innerHTML = `
         <option value="user1" ${cfg.activeUser === "user1" ? "selected" : ""}>${cfg.user1}</option>
