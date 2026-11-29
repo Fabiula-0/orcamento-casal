@@ -9,13 +9,11 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     body { font-family: 'Inter', sans-serif; background-color: #f8fafc; -webkit-tap-highlight-color: transparent; }
-    .no-scrollbar::-webkit-scrollbar { display: none; }
-    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
 </head>
 <body class="text-slate-800 pb-24">
 
-  <!-- TELA DE CONFIGURAÇÃO INICIAL (FIREBASE E USUÁRIO) -->
+  <!-- TELA DE CONFIGURAÇÃO INICIAL -->
   <div id="setupModal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between mb-4">
@@ -28,9 +26,9 @@
       </div>
 
       <div class="space-y-4 text-sm">
-        <div class="bg-indigo-50 p-3 rounded-xl text-indigo-900">
+        <div class="bg-indigo-50 p-3.5 rounded-xl text-indigo-900">
           <p class="font-semibold mb-1">1. Identificação do Casal</p>
-          <p class="text-xs text-indigo-700 mb-3">Defina os nomes e escolha quem está usando este celular agora:</p>
+          <p class="text-xs text-indigo-700 mb-3">Defina os nomes e escolha quem está usando este celular:</p>
           <div class="grid grid-cols-2 gap-2 mb-3">
             <div>
               <label class="block text-xs font-medium mb-1">Nome Pessoa 1</label>
@@ -48,11 +46,11 @@
           </select>
         </div>
 
-        <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
-          <p class="font-semibold text-slate-800 mb-1">2. Sincronização na Nuvem (Firebase)</p>
-          <p class="text-xs text-slate-500 mb-2">Cole abaixo o objeto <code>firebaseConfig</code> ou a URL do seu Realtime Database para sincronizar entre os dois celulares:</p>
-          <textarea id="cfgFirebaseJson" rows="5" placeholder='Cole aqui o trecho { apiKey: "...", databaseURL: "https://...", projectId: "..." }' class="w-full p-2.5 rounded-lg border border-slate-300 text-xs font-mono bg-white focus:ring-2 focus:ring-indigo-500 outline-none"></textarea>
-          <p class="text-[11px] text-slate-400 mt-1">*Se deixar em branco, o app funciona apenas localmente neste aparelho.</p>
+        <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+          <p class="font-semibold text-slate-800 mb-1">2. Link da Planilha Google (Sincronização)</p>
+          <p class="text-xs text-slate-500 mb-2">Cole abaixo a URL gerada no Google Apps Script para sincronizar os dados entre os dois celulares:</p>
+          <input id="cfgScriptUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full p-2.5 rounded-lg border border-slate-300 text-xs font-mono bg-white focus:ring-2 focus:ring-indigo-500 outline-none" />
+          <p class="text-[11px] text-slate-400 mt-1">*Se deixar em branco, salva apenas neste celular.</p>
         </div>
 
         <button onclick="saveConfig()" class="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl shadow-md transition">
@@ -72,15 +70,20 @@
           </div>
           <div>
             <h1 class="font-bold text-base leading-tight">Orçamento do Casal</h1>
-            <button onclick="switchUserQuick()" id="activeUserBadge" class="text-xs text-indigo-100 flex items-center gap-1 hover:underline">
+            <button onclick="switchUserQuick()" class="text-xs text-indigo-100 flex items-center gap-1 hover:underline">
               <span class="w-2 h-2 rounded-full bg-emerald-400 inline-block"></span>
               Usando como: <strong id="headerUserName">Fabíula</strong> (trocar)
             </button>
           </div>
         </div>
-        <button onclick="openSetup()" class="p-2 bg-white/15 hover:bg-white/25 rounded-xl transition" title="Configurações">
-          <i data-lucide="settings" class="w-5 h-5"></i>
-        </button>
+        <div class="flex items-center gap-1.5">
+          <button onclick="syncFromCloud(true)" id="syncBtn" class="p-2 bg-white/15 hover:bg-white/25 rounded-xl transition flex items-center gap-1 text-xs font-medium" title="Atualizar dados">
+            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+          </button>
+          <button onclick="openSetup()" class="p-2 bg-white/15 hover:bg-white/25 rounded-xl transition" title="Configurações">
+            <i data-lucide="settings" class="w-5 h-5"></i>
+          </button>
+        </div>
       </div>
 
       <!-- SELETOR DE MÊS -->
@@ -90,6 +93,7 @@
         </button>
         <div class="text-center">
           <span id="currentMonthLabel" class="font-bold text-lg capitalize tracking-wide">Novembro 2026</span>
+          <span id="syncStatusText" class="block text-[10px] text-indigo-200"></span>
         </div>
         <button onclick="changeMonth(1)" class="p-2 hover:bg-white/20 rounded-xl transition">
           <i data-lucide="chevron-right" class="w-5 h-5"></i>
@@ -143,9 +147,7 @@
         </button>
       </div>
 
-      <div id="themesGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-        <!-- Cards injetados via JS -->
-      </div>
+      <div id="themesGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5"></div>
     </section>
 
     <!-- SEÇÃO 2: EXTRATO COMPLETO -->
@@ -156,9 +158,7 @@
           Ver todos os temas
         </button>
       </div>
-      <div id="expensesList" class="space-y-2.5">
-        <!-- Lista injetada via JS -->
-      </div>
+      <div id="expensesList" class="space-y-2.5"></div>
     </section>
 
   </main>
@@ -200,7 +200,6 @@
           <select id="expUser" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-medium outline-none focus:border-indigo-500"></select>
         </div>
 
-        <!-- TIPO DE LANÇAMENTO -->
         <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-3">
           <label class="block text-xs font-semibold text-slate-600 uppercase">Tipo de Lançamento</label>
           <div class="grid grid-cols-3 gap-2">
@@ -216,7 +215,6 @@
           </div>
           <input type="hidden" id="expType" value="single" />
 
-          <!-- OPÇÕES DE PARCELAMENTO -->
           <div id="installmentOptions" class="hidden pt-2 border-t border-slate-200 space-y-2.5">
             <div class="grid grid-cols-2 gap-2">
               <div>
@@ -233,7 +231,6 @@
             </div>
           </div>
 
-          <!-- AVISO DE RECORRÊNCIA -->
           <div id="recurringOptions" class="hidden pt-2 border-t border-slate-200">
             <p class="text-xs text-indigo-700 bg-indigo-50 p-2 rounded-lg">
               Este valor será lançado automaticamente neste mês e nos próximos 11 meses como custo fixo.
@@ -291,18 +288,12 @@
     </div>
   </div>
 
-  <!-- FIREBASE SDK -->
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
-
-    // ESTADO GLOBAL
+  <script>
     let currentDate = new Date();
     let selectedThemeFilter = null;
-    let db = null;
     let appData = {
-      budgets: {}, // { "2026-11": { "mercado": { name: "Mercado", limit: 1750, color: "#059669" } } }
-      expenses: {} // { "exp_123": { id, monthKey, themeId, amount, desc, date, user, type, groupId, installmentInfo } }
+      budgets: {},
+      expenses: {}
     };
 
     const DEFAULT_THEMES = {
@@ -313,67 +304,46 @@
       saude: { name: "Saúde e Farmácia", limit: 400, color: "#e11d48" }
     };
 
-    // CONFIGURAÇÃO LOCAL
     function getConfig() {
-      const raw = localStorage.getItem("casal_budget_cfg");
+      const raw = localStorage.getItem("casal_budget_cfg_v2");
       return raw ? JSON.parse(raw) : null;
     }
 
-    function parseFirebaseConfig(input) {
-      if (!input || !input.trim()) return null;
-      try {
-        return JSON.parse(input);
-      } catch (e) {
-        // Tenta extrair chaves de texto colado direto do console JS do Firebase
-        const extract = (key) => {
-          const match = input.match(new RegExp(key + `\\s*:\\s*["']([^"']+)["']`));
-          return match ? match[1] : "";
-        };
-        const databaseURL = extract("databaseURL");
-        const apiKey = extract("apiKey");
-        const projectId = extract("projectId");
-        if (databaseURL || projectId) {
-          return { apiKey, databaseURL, projectId };
-        }
-        return null;
-      }
-    }
-
-    window.saveConfig = () => {
+    function saveConfig() {
       const user1 = document.getElementById("cfgUser1").value.trim() || "Pessoa 1";
       const user2 = document.getElementById("cfgUser2").value.trim() || "Pessoa 2";
       const activeUser = document.getElementById("cfgActiveUser").value;
-      const firebaseRaw = document.getElementById("cfgFirebaseJson").value;
+      const scriptUrl = document.getElementById("cfgScriptUrl").value.trim();
 
-      const cfg = { user1, user2, activeUser, firebaseRaw };
-      localStorage.setItem("casal_budget_cfg", JSON.stringify(cfg));
+      const cfg = { user1, user2, activeUser, scriptUrl };
+      localStorage.setItem("casal_budget_cfg_v2", JSON.stringify(cfg));
       document.getElementById("setupModal").classList.add("hidden");
       initApp();
-    };
+    }
 
-    window.openSetup = () => {
+    function openSetup() {
       const cfg = getConfig();
       if (cfg) {
         document.getElementById("cfgUser1").value = cfg.user1;
         document.getElementById("cfgUser2").value = cfg.user2;
         document.getElementById("cfgActiveUser").value = cfg.activeUser;
-        document.getElementById("cfgFirebaseJson").value = cfg.firebaseRaw || "";
+        document.getElementById("cfgScriptUrl").value = cfg.scriptUrl || "";
         document.getElementById("closeSetupBtn").classList.remove("hidden");
       }
       document.getElementById("setupModal").classList.remove("hidden");
-    };
+    }
 
-    window.closeSetup = () => {
+    function closeSetup() {
       document.getElementById("setupModal").classList.add("hidden");
-    };
+    }
 
-    window.switchUserQuick = () => {
+    function switchUserQuick() {
       const cfg = getConfig();
       if (!cfg) return;
       cfg.activeUser = cfg.activeUser === "user1" ? "user2" : "user1";
-      localStorage.setItem("casal_budget_cfg", JSON.stringify(cfg));
+      localStorage.setItem("casal_budget_cfg_v2", JSON.stringify(cfg));
       updateUserHeader();
-    };
+    }
 
     function updateUserHeader() {
       const cfg = getConfig();
@@ -382,13 +352,68 @@
       document.getElementById("headerUserName").innerText = name;
     }
 
-    // PERSISTÊNCIA (FIREBASE OU LOCALSTORAGE)
-    function saveData() {
-      if (db) {
-        set(ref(db, "orcamento_casal"), appData);
-      } else {
-        localStorage.setItem("casal_budget_data", JSON.stringify(appData));
+    function setStatus(text) {
+      document.getElementById("syncStatusText").innerText = text;
+    }
+
+    // SINCRONIZAÇÃO COM GOOGLE SHEETS
+    async function saveData() {
+      localStorage.setItem("casal_budget_data_v2", JSON.stringify(appData));
+      render();
+
+      const cfg = getConfig();
+      if (cfg && cfg.scriptUrl) {
+        setStatus("Salvando na planilha...");
+        try {
+          await fetch(cfg.scriptUrl, {
+            method: "POST",
+            mode: "no-cors",
+            headers: { "Content-Type": "text/plain" },
+            body: JSON.stringify(appData)
+          });
+          setStatus("Sincronizado ✓");
+          setTimeout(() => setStatus(""), 2500);
+        } catch (err) {
+          console.error(err);
+          setStatus("Erro ao sincronizar");
+        }
+      }
+    }
+
+    async function syncFromCloud(showFeedback = false) {
+      const cfg = getConfig();
+      if (!cfg || !cfg.scriptUrl) {
+        const local = localStorage.getItem("casal_budget_data_v2");
+        if (local) appData = JSON.parse(local);
+        ensureMonthThemes(getMonthKey(currentDate));
         render();
+        return;
+      }
+
+      if (showFeedback) setStatus("Atualizando...");
+      try {
+        const res = await fetch(cfg.scriptUrl);
+        const cloudData = await res.json();
+        if (cloudData && (cloudData.budgets || cloudData.expenses)) {
+          appData = {
+            budgets: cloudData.budgets || {},
+            expenses: cloudData.expenses || {}
+          };
+          localStorage.setItem("casal_budget_data_v2", JSON.stringify(appData));
+        }
+        ensureMonthThemes(getMonthKey(currentDate));
+        render();
+        if (showFeedback) {
+          setStatus("Atualizado ✓");
+          setTimeout(() => setStatus(""), 2000);
+        }
+      } catch (err) {
+        console.error(err);
+        const local = localStorage.getItem("casal_budget_data_v2");
+        if (local) appData = JSON.parse(local);
+        ensureMonthThemes(getMonthKey(currentDate));
+        render();
+        if (showFeedback) setStatus("Sem conexão (modo offline)");
       }
     }
 
@@ -399,36 +424,14 @@
         return;
       }
       updateUserHeader();
+      syncFromCloud(false);
 
-      const fbConfig = parseFirebaseConfig(cfg.firebaseRaw);
-      if (fbConfig && (fbConfig.databaseURL || fbConfig.projectId)) {
-        try {
-          const app = initializeApp(fbConfig);
-          db = getDatabase(app);
-          onValue(ref(db, "orcamento_casal"), (snapshot) => {
-            const val = snapshot.val();
-            if (val) {
-              appData = {
-                budgets: val.budgets || {},
-                expenses: val.expenses || {}
-              };
-            }
-            ensureMonthThemes(getMonthKey(currentDate));
-            render();
-          });
-        } catch (err) {
-          console.error("Erro ao conectar Firebase:", err);
-          alert("Não foi possível conectar ao Firebase. Verifique o código colado nas configurações.");
-        }
-      } else {
-        const local = localStorage.getItem("casal_budget_data");
-        if (local) appData = JSON.parse(local);
-        ensureMonthThemes(getMonthKey(currentDate));
-        render();
+      // Atualiza automaticamente a cada 20 segundos se estiver usando planilha
+      if (cfg.scriptUrl && !window._syncInterval) {
+        window._syncInterval = setInterval(() => syncFromCloud(false), 20000);
       }
     }
 
-    // UTILITÁRIOS DE DATA E MOEDA
     function getMonthKey(date) {
       const y = date.getFullYear();
       const m = String(date.getMonth() + 1).padStart(2, "0");
@@ -448,7 +451,6 @@
     function ensureMonthThemes(mKey) {
       if (!appData.budgets) appData.budgets = {};
       if (!appData.budgets[mKey]) {
-        // Verifica se existe mês anterior para copiar automaticamente, senão usa padrão
         const prevKey = addMonthsToKey(mKey, -1);
         if (appData.budgets[prevKey]) {
           appData.budgets[mKey] = JSON.parse(JSON.stringify(appData.budgets[prevKey]));
@@ -459,13 +461,13 @@
       }
     }
 
-    window.changeMonth = (delta) => {
+    function changeMonth(delta) {
       currentDate = new Date(currentDate.getFullYear(), currentDate.getMonth() + delta, 1);
       ensureMonthThemes(getMonthKey(currentDate));
       render();
-    };
+    }
 
-    window.copyPreviousMonthBudgets = () => {
+    function copyPreviousMonthBudgets() {
       const mKey = getMonthKey(currentDate);
       const prevKey = addMonthsToKey(mKey, -1);
       if (!appData.budgets[prevKey]) {
@@ -476,9 +478,8 @@
         appData.budgets[mKey] = JSON.parse(JSON.stringify(appData.budgets[prevKey]));
         saveData();
       }
-    };
+    }
 
-    // RENDERIZAÇÃO DA INTERFACE
     function render() {
       const mKey = getMonthKey(currentDate);
       const monthName = currentDate.toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
@@ -506,14 +507,8 @@
         const pctUsed = limit > 0 ? Math.min(100, Math.max(0, (spent / limit) * 100)) : 100;
 
         let barColor = "bg-emerald-500";
-        let statusText = "text-emerald-600";
-        if (pctRemaining <= 20) {
-          barColor = "bg-rose-500";
-          statusText = "text-rose-600";
-        } else if (pctRemaining <= 50) {
-          barColor = "bg-amber-500";
-          statusText = "text-amber-600";
-        }
+        if (pctRemaining <= 20) barColor = "bg-rose-500";
+        else if (pctRemaining <= 50) barColor = "bg-amber-500";
 
         const card = document.createElement("div");
         card.className = "bg-white rounded-2xl p-4 shadow-sm border border-slate-100 flex flex-col justify-between hover:shadow-md transition";
@@ -620,8 +615,7 @@
       });
     }
 
-    // NAVEGAÇÃO DE ABAS
-    window.switchTab = (tab) => {
+    function switchTab(tab) {
       const themesView = document.getElementById("themesView");
       const historyView = document.getElementById("historyView");
       const btnT = document.getElementById("tabThemesBtn");
@@ -638,16 +632,15 @@
         btnH.className = "flex-1 py-2 text-sm font-semibold rounded-lg bg-white text-indigo-700 shadow-sm transition";
         btnT.className = "flex-1 py-2 text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition";
       }
-    };
+    }
 
-    window.filterHistoryByTheme = (themeId) => {
+    function filterHistoryByTheme(themeId) {
       selectedThemeFilter = themeId;
       switchTab("history");
       render();
-    };
+    }
 
-    // MODAL DE LANÇAMENTO DE GASTO
-    window.openExpenseModal = (preselectedThemeId = null) => {
+    function openExpenseModal(preselectedThemeId = null) {
       const mKey = getMonthKey(currentDate);
       const themes = appData.budgets[mKey] || {};
       const select = document.getElementById("expTheme");
@@ -667,7 +660,6 @@
         <option value="user2" ${cfg.activeUser === "user2" ? "selected" : ""}>${cfg.user2}</option>
       `;
 
-      // Define data padrão dentro do mês visualizado
       const today = new Date();
       const defaultDate = (today.getFullYear() === currentDate.getFullYear() && today.getMonth() === currentDate.getMonth())
         ? today.toISOString().split("T")[0]
@@ -678,13 +670,13 @@
       document.getElementById("expDesc").value = "";
       setExpenseType("single");
       document.getElementById("expenseModal").classList.remove("hidden");
-    };
+    }
 
-    window.closeExpenseModal = () => {
+    function closeExpenseModal() {
       document.getElementById("expenseModal").classList.add("hidden");
-    };
+    }
 
-    window.setExpenseType = (type) => {
+    function setExpenseType(type) {
       document.getElementById("expType").value = type;
       const btns = {
         single: document.getElementById("typeSingleBtn"),
@@ -692,18 +684,16 @@
         recurring: document.getElementById("typeRecurringBtn")
       };
       Object.entries(btns).forEach(([k, btn]) => {
-        if (k === type) {
-          btn.className = "py-2 px-2 text-xs font-semibold rounded-lg border bg-indigo-600 text-white border-indigo-600 transition";
-        } else {
-          btn.className = "py-2 px-2 text-xs font-semibold rounded-lg border bg-white text-slate-600 border-slate-200 transition";
-        }
+        btn.className = k === type
+          ? "py-2 px-2 text-xs font-semibold rounded-lg border bg-indigo-600 text-white border-indigo-600 transition"
+          : "py-2 px-2 text-xs font-semibold rounded-lg border bg-white text-slate-600 border-slate-200 transition";
       });
 
       document.getElementById("installmentOptions").classList.toggle("hidden", type !== "installment");
       document.getElementById("recurringOptions").classList.toggle("hidden", type !== "recurring");
-    };
+    }
 
-    window.submitExpense = (e) => {
+    function submitExpense(e) {
       e.preventDefault();
       const themeId = document.getElementById("expTheme").value;
       const rawAmount = parseFloat(document.getElementById("expAmount").value);
@@ -765,9 +755,9 @@
 
       saveData();
       closeExpenseModal();
-    };
+    }
 
-    window.deleteExpense = (id) => {
+    function deleteExpense(id) {
       const target = appData.expenses[id];
       if (!target) return;
 
@@ -794,10 +784,9 @@
           saveData();
         }
       }
-    };
+    }
 
-    // MODAL DE TEMAS
-    window.openThemeModal = (themeId = null) => {
+    function openThemeModal(themeId = null) {
       const mKey = getMonthKey(currentDate);
       document.getElementById("editThemeId").value = themeId || "";
       if (themeId && appData.budgets[mKey][themeId]) {
@@ -815,13 +804,13 @@
         document.getElementById("deleteThemeBtn").classList.add("hidden");
       }
       document.getElementById("themeModal").classList.remove("hidden");
-    };
+    }
 
-    window.closeThemeModal = () => {
+    function closeThemeModal() {
       document.getElementById("themeModal").classList.add("hidden");
-    };
+    }
 
-    window.selectColor = (hex) => {
+    function selectColor(hex) {
       document.getElementById("themeColor").value = hex;
       document.querySelectorAll("#colorPicker button").forEach(btn => {
         if (btn.dataset.color === hex) {
@@ -830,9 +819,9 @@
           btn.classList.remove("ring-2", "ring-offset-2", "ring-slate-800");
         }
       });
-    };
+    }
 
-    window.submitTheme = (e) => {
+    function submitTheme(e) {
       e.preventDefault();
       const mKey = getMonthKey(currentDate);
       const editId = document.getElementById("editThemeId").value;
@@ -844,9 +833,9 @@
       appData.budgets[mKey][id] = { name, limit, color };
       saveData();
       closeThemeModal();
-    };
+    }
 
-    window.deleteCurrentTheme = () => {
+    function deleteCurrentTheme() {
       const mKey = getMonthKey(currentDate);
       const editId = document.getElementById("editThemeId").value;
       if (editId && confirm("Excluir este tema neste mês?")) {
@@ -854,7 +843,7 @@
         saveData();
         closeThemeModal();
       }
-    };
+    }
 
     initApp();
   </script>
