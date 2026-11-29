@@ -262,6 +262,20 @@
           <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Orçamento Mensal (R$)</label>
           <input id="themeLimit" type="number" step="0.01" min="0" required placeholder="1750,00" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-lg font-bold outline-none focus:border-indigo-500" />
         </div>
+
+        <!-- ESCOPO DA ALTERAÇÃO (SÓ MÊS ATUAL OU ESTE E OS PRÓXIMOS) -->
+        <div id="themeScopeBox" class="hidden bg-indigo-50/70 p-3 rounded-xl border border-indigo-100 space-y-2">
+          <label class="block text-xs font-semibold text-indigo-950">Aplicar alteração de orçamento em:</label>
+          <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+            <input type="radio" name="themeScope" value="current" checked class="accent-indigo-600 w-4 h-4" />
+            <span>Apenas neste mês</span>
+          </label>
+          <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+            <input type="radio" name="themeScope" value="future" class="accent-indigo-600 w-4 h-4" />
+            <span>Este e todos os próximos meses</span>
+          </label>
+        </div>
+
         <div>
           <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Cor de Destaque</label>
           <div class="flex gap-2" id="colorPicker">
@@ -367,7 +381,6 @@
       el.className = `block text-[11px] font-medium min-h-[16px] ${isError ? "text-amber-300" : "text-emerald-200"}`;
     }
 
-    // GRAVAÇÃO VIA POST (SEM CREDENTIALS PARA EVITAR BLOQUEIO DE MÚLTIPLAS CONTAS GOOGLE)
     async function saveData() {
       appData.updatedAt = Date.now();
       localStorage.setItem("casal_budget_data_v7", JSON.stringify(appData));
@@ -396,7 +409,6 @@
       }
     }
 
-    // LEITURA DIRETA ANÔNIMA (credentials: "omit" IGNORA CONFLITO DE VÁRIAS CONTAS GOOGLE NO CELULAR)
     async function syncFromCloud(showFeedback = false) {
       if (isSaving) return;
 
@@ -832,6 +844,8 @@
     function openThemeModal(themeId = null) {
       const mKey = getMonthKey(currentDate);
       document.getElementById("editThemeId").value = themeId || "";
+      const scopeBox = document.getElementById("themeScopeBox");
+
       if (themeId && appData.budgets[mKey][themeId]) {
         const t = appData.budgets[mKey][themeId];
         document.getElementById("themeModalTitle").innerText = "Editar Tema";
@@ -839,12 +853,18 @@
         document.getElementById("themeLimit").value = t.limit;
         selectColor(t.color);
         document.getElementById("deleteThemeBtn").classList.remove("hidden");
+
+        // Mostra opção de aplicar só neste mês ou neste e nos próximos
+        scopeBox.classList.remove("hidden");
+        const defaultRadio = document.querySelector('input[name="themeScope"][value="current"]');
+        if (defaultRadio) defaultRadio.checked = true;
       } else {
         document.getElementById("themeModalTitle").innerText = "Novo Tema";
         document.getElementById("themeName").value = "";
         document.getElementById("themeLimit").value = "";
         selectColor("#4f46e5");
         document.getElementById("deleteThemeBtn").classList.add("hidden");
+        scopeBox.classList.add("hidden");
       }
       document.getElementById("themeModal").classList.remove("hidden");
     }
@@ -874,6 +894,21 @@
 
       const id = editId || "tema_" + Date.now();
       appData.budgets[mKey][id] = { name, limit, color };
+
+      if (editId) {
+        const scopeEl = document.querySelector('input[name="themeScope"]:checked');
+        const scope = scopeEl ? scopeEl.value : "current";
+
+        if (scope === "future") {
+          Object.keys(appData.budgets).forEach(targetMKey => {
+            if (targetMKey > mKey) {
+              if (!appData.budgets[targetMKey]) appData.budgets[targetMKey] = {};
+              appData.budgets[targetMKey][id] = { name, limit, color };
+            }
+          });
+        }
+      }
+
       saveData();
       closeThemeModal();
     }
