@@ -305,13 +305,11 @@
     };
 
     function getConfig() {
-      const raw = localStorage.getItem("casal_budget_cfg_v3");
-      if (raw) return JSON.parse(raw);
-      // Migra configuração antiga se existir
-      const old = localStorage.getItem("casal_budget_cfg_v2");
-      if (old) {
-        localStorage.setItem("casal_budget_cfg_v3", old);
-        return JSON.parse(old);
+      const raw = localStorage.getItem("casal_budget_cfg_v4") || localStorage.getItem("casal_budget_cfg_v3") || localStorage.getItem("casal_budget_cfg_v2");
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed.scriptUrl) parsed.scriptUrl = parsed.scriptUrl.trim();
+        return parsed;
       }
       return null;
     }
@@ -323,7 +321,7 @@
       const scriptUrl = document.getElementById("cfgScriptUrl").value.trim();
 
       const cfg = { user1, user2, activeUser, scriptUrl };
-      localStorage.setItem("casal_budget_cfg_v3", JSON.stringify(cfg));
+      localStorage.setItem("casal_budget_cfg_v4", JSON.stringify(cfg));
       document.getElementById("setupModal").classList.add("hidden");
       initApp();
     }
@@ -348,7 +346,7 @@
       const cfg = getConfig();
       if (!cfg) return;
       cfg.activeUser = cfg.activeUser === "user1" ? "user2" : "user1";
-      localStorage.setItem("casal_budget_cfg_v3", JSON.stringify(cfg));
+      localStorage.setItem("casal_budget_cfg_v4", JSON.stringify(cfg));
       updateUserHeader();
     }
 
@@ -365,10 +363,44 @@
       el.className = `block text-[11px] font-medium min-h-[16px] ${isError ? "text-amber-300" : "text-emerald-200"}`;
     }
 
-    // ENVIO VIA POST COM FORMDATA (SEM BLOQUEIO DE CORS)
+    // COMUNICAÇÃO VIA JSONP (ZERO BLOQUEIO DE CORS EM QUALQUER CELULAR)
+    function callAppsScript(baseUrl, params = {}) {
+      return new Promise((resolve, reject) => {
+        const cbName = "cb_" + Date.now() + "_" + Math.floor(Math.random() * 10000);
+        const query = new URLSearchParams({ ...params, callback: cbName });
+        const sep = baseUrl.includes("?") ? "&" : "?";
+        const fullUrl = `${baseUrl}${sep}${query.toString()}`;
+
+        const script = document.createElement("script");
+        const timer = setTimeout(() => {
+          cleanup();
+          reject(new Error("Tempo esgotado"));
+        }, 12000);
+
+        function cleanup() {
+          clearTimeout(timer);
+          delete window[cbName];
+          if (script.parentNode) script.parentNode.removeChild(script);
+        }
+
+        window[cbName] = (data) => {
+          cleanup();
+          resolve(data);
+        };
+
+        script.onerror = () => {
+          cleanup();
+          reject(new Error("Erro ao carregar script"));
+        };
+
+        script.src = fullUrl;
+        document.body.appendChild(script);
+      });
+    }
+
     async function saveData() {
       appData.updatedAt = Date.now();
-      localStorage.setItem("casal_budget_data_v3", JSON.stringify(appData));
+      localStorage.setItem("casal_budget_data_v4", JSON.stringify(appData));
       render();
 
       const cfg = getConfig();
@@ -377,20 +409,12 @@
       isSaving = true;
       setStatus("Salvando na planilha...");
       try {
-        const formData = new URLSearchParams();
-        formData.append("payload", JSON.stringify(appData));
-
-        const res = await fetch(cfg.scriptUrl, {
-          method: "POST",
-          body: formData
+        await callAppsScript(cfg.scriptUrl, {
+          action: "save",
+          payload: JSON.stringify(appData)
         });
-        const json = await res.json();
-        if (json && json.status === "ok") {
-          setStatus("Salvo na nuvem ✓");
-          setTimeout(() => setStatus(""), 2500);
-        } else {
-          setStatus("Aviso: verifique a implantação da planilha", true);
-        }
+        setStatus("Salvo na nuvem ✓");
+        setTimeout(() => setStatus(""), 2500);
       } catch (err) {
         console.error("Erro ao salvar:", err);
         setStatus("Erro ao salvar na planilha!", true);
@@ -399,11 +423,10 @@
       }
     }
 
-    // LEITURA SEGURA (NUNCA SOBRESCREVE DADOS LOCAIS COM PLANILHA VAZIA)
     async function syncFromCloud(showFeedback = false) {
       if (isSaving) return;
 
-      const localRaw = localStorage.getItem("casal_budget_data_v3");
+      const localRaw = localStorage.getItem("casal_budget_data_v4") || localStorage.getItem("casal_budget_data_v3");
       if (localRaw && (!appData.budgets || Object.keys(appData.budgets).length === 0)) {
         appData = JSON.parse(localRaw);
       }
@@ -417,31 +440,25 @@
 
       if (showFeedback) setStatus("Buscando dados...");
       try {
-        const urlWithCacheBust = `${cfg.scriptUrl}?t=${Date.now()}`;
-        const res = await fetch(urlWithCacheBust);
-        const cloudData = await res.json();
+        const cloudData = await callAppsScript(cfg.scriptUrl, { action: "read" });
 
         const cloudHasBudgets = cloudData && cloudData.budgets && Object.keys(cloudData.budgets).length > 0;
         const localHasBudgets = appData && appData.budgets && Object.keys(appData.budgets).length > 0;
 
         if (cloudHasBudgets) {
-          // Só substitui o local se a nuvem tiver dados mais recentes ou iguais
           if (!localHasBudgets || (cloudData.updatedAt || 0) >= (appData.updatedAt || 0)) {
             appData = {
               updatedAt: cloudData.updatedAt || Date.now(),
               budgets: cloudData.budgets || {},
               expenses: cloudData.expenses || {}
             };
-            localStorage.setItem("casal_budget_data_v3", JSON.stringify(appData));
+            localStorage.setItem("casal_budget_data_v4", JSON.stringify(appData));
           } else {
-            // Dados locais são mais recentes que a nuvem: empurra para a nuvem
             await saveData();
           }
         } else if (localHasBudgets) {
-          // A planilha estava vazia mas o celular já tinha dados: envia para a planilha!
           await saveData();
         } else {
-          // Ambos vazios (primeiro acesso): cria temas padrão e salva na planilha
           ensureMonthThemes(getMonthKey(currentDate), true);
         }
 
