@@ -11,9 +11,12 @@
     }
   </script>
   <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     body { font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
+    .sortable-ghost { opacity: 0.4; transform: scale(0.98); }
+    .sortable-chosen { box-shadow: 0 10px 25px -5px rgba(79, 70, 229, 0.25); }
   </style>
 </head>
 <body class="bg-slate-50 dark:bg-black text-slate-800 dark:text-zinc-100 pb-24 transition-colors duration-200">
@@ -148,7 +151,10 @@
     <!-- SEÇÃO 1: CARDS POR TEMA -->
     <section id="themesView" class="space-y-3">
       <div class="flex items-center justify-between">
-        <h2 class="font-bold text-slate-800 dark:text-zinc-100 text-base">Saldos por Tema</h2>
+        <div>
+          <h2 class="font-bold text-slate-800 dark:text-zinc-100 text-base">Saldos por Tema</h2>
+          <p class="text-[11px] text-slate-400 dark:text-zinc-500">Segure e arraste os pontinhos para reordenar</p>
+        </div>
         <button onclick="openThemeModal()" class="text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-2 rounded-xl flex items-center gap-1 shadow-sm transition">
           <i data-lucide="plus" class="w-4 h-4"></i> Novo Tema
         </button>
@@ -329,20 +335,22 @@
 
     let currentDate = new Date();
     let selectedThemeFilter = null;
-    let selectedWeekByTheme = {}; // Guarda qual semana (1..4) está sendo visualizada em cada tema
+    let selectedWeekByTheme = {};
+    let sortableInstance = null;
     let isSaving = false;
     let appData = {
       updatedAt: 0,
+      themeOrder: [], // Guarda a sequência personalizada dos IDs dos temas
       budgets: {},
       expenses: {}
     };
 
     const DEFAULT_THEMES = {
-      mercado: { name: "Mercado", limit: 1750, weeklyEnabled: true, weeklyLimit: 437.50, color: "#059669" },
-      casa: { name: "Casa e Contas", limit: 1200, weeklyEnabled: false, weeklyLimit: 0, color: "#4f46e5" },
-      transporte: { name: "Transporte", limit: 600, weeklyEnabled: false, weeklyLimit: 0, color: "#0284c7" },
-      lazer: { name: "Lazer e Saídas", limit: 500, weeklyEnabled: true, weeklyLimit: 125, color: "#d97706" },
-      saude: { name: "Saúde e Farmácia", limit: 400, weeklyEnabled: false, weeklyLimit: 0, color: "#e11d48" }
+      mercado: { name: "Mercado", limit: 1750, weeklyEnabled: true, weeklyLimit: 437.50, color: "#059669", order: 0 },
+      casa: { name: "Casa e Contas", limit: 1200, weeklyEnabled: false, weeklyLimit: 0, color: "#4f46e5", order: 1 },
+      transporte: { name: "Transporte", limit: 600, weeklyEnabled: false, weeklyLimit: 0, color: "#0284c7", order: 2 },
+      lazer: { name: "Lazer e Saídas", limit: 500, weeklyEnabled: true, weeklyLimit: 125, color: "#d97706", order: 3 },
+      saude: { name: "Saúde e Farmácia", limit: 400, weeklyEnabled: false, weeklyLimit: 0, color: "#e11d48", order: 4 }
     };
 
     // MODO ESCURO (FUNDO PRETO)
@@ -402,7 +410,7 @@
     }
 
     function getConfig() {
-      const raw = localStorage.getItem("casal_budget_cfg_v9") || localStorage.getItem("casal_budget_cfg_v8") || localStorage.getItem("casal_budget_cfg_v7");
+      const raw = localStorage.getItem("casal_budget_cfg_v10") || localStorage.getItem("casal_budget_cfg_v9") || localStorage.getItem("casal_budget_cfg_v8");
       if (raw) {
         const parsed = JSON.parse(raw);
         parsed.scriptUrl = (parsed.scriptUrl && parsed.scriptUrl.trim()) ? parsed.scriptUrl.trim() : DEFAULT_SCRIPT_URL;
@@ -418,7 +426,7 @@
       const scriptUrl = document.getElementById("cfgScriptUrl").value.trim() || DEFAULT_SCRIPT_URL;
 
       const cfg = { user1, user2, activeUser, scriptUrl };
-      localStorage.setItem("casal_budget_cfg_v9", JSON.stringify(cfg));
+      localStorage.setItem("casal_budget_cfg_v10", JSON.stringify(cfg));
       document.getElementById("setupModal").classList.add("hidden");
       initApp();
     }
@@ -445,7 +453,7 @@
       const cfg = getConfig();
       if (!cfg) return;
       cfg.activeUser = cfg.activeUser === "user1" ? "user2" : "user1";
-      localStorage.setItem("casal_budget_cfg_v9", JSON.stringify(cfg));
+      localStorage.setItem("casal_budget_cfg_v10", JSON.stringify(cfg));
       updateUserHeader();
     }
 
@@ -464,7 +472,7 @@
 
     async function saveData() {
       appData.updatedAt = Date.now();
-      localStorage.setItem("casal_budget_data_v9", JSON.stringify(appData));
+      localStorage.setItem("casal_budget_data_v10", JSON.stringify(appData));
       render();
 
       const cfg = getConfig();
@@ -493,7 +501,7 @@
     async function syncFromCloud(showFeedback = false) {
       if (isSaving) return;
 
-      const localRaw = localStorage.getItem("casal_budget_data_v9") || localStorage.getItem("casal_budget_data_v8") || localStorage.getItem("casal_budget_data_v7");
+      const localRaw = localStorage.getItem("casal_budget_data_v10") || localStorage.getItem("casal_budget_data_v9") || localStorage.getItem("casal_budget_data_v8");
       if (localRaw && (!appData.budgets || Object.keys(appData.budgets).length === 0)) {
         appData = JSON.parse(localRaw);
       }
@@ -525,10 +533,11 @@
           if (!localHasBudgets || (cloudData.updatedAt || 0) >= (appData.updatedAt || 0)) {
             appData = {
               updatedAt: cloudData.updatedAt || Date.now(),
+              themeOrder: cloudData.themeOrder || appData.themeOrder || [],
               budgets: cloudData.budgets || {},
               expenses: cloudData.expenses || {}
             };
-            localStorage.setItem("casal_budget_data_v9", JSON.stringify(appData));
+            localStorage.setItem("casal_budget_data_v10", JSON.stringify(appData));
           } else {
             await saveData();
           }
@@ -622,12 +631,57 @@
       return "bg-emerald-500";
     }
 
+    // ORDENA OS TEMAS CONFORME A SEQUÊNCIA ARRASTADA PELO USUÁRIO
+    function getOrderedThemeEntries(themesObj) {
+      const entries = Object.entries(themesObj || {});
+      const orderList = Array.isArray(appData.themeOrder) ? appData.themeOrder : [];
+
+      return entries.sort(([idA, tA], [idB, tB]) => {
+        const idxA = orderList.indexOf(idA);
+        const idxB = orderList.indexOf(idB);
+        if (idxA !== -1 && idxB !== -1) return idxA - idxB;
+        if (idxA !== -1) return -1;
+        if (idxB !== -1) return 1;
+        return (tA.order ?? 999) - (tB.order ?? 999);
+      });
+    }
+
+    function initSortableThemes() {
+      const grid = document.getElementById("themesGrid");
+      if (!grid || typeof Sortable === "undefined") return;
+
+      if (sortableInstance) {
+        sortableInstance.destroy();
+      }
+
+      sortableInstance = new Sortable(grid, {
+        animation: 180,
+        handle: ".drag-handle",
+        ghostClass: "sortable-ghost",
+        chosenClass: "sortable-chosen",
+        onEnd: function () {
+          const mKey = getMonthKey(currentDate);
+          const cards = grid.querySelectorAll("[data-theme-id]");
+          const newOrder = Array.from(cards).map(c => c.getAttribute("data-theme-id"));
+
+          appData.themeOrder = newOrder;
+          newOrder.forEach((id, idx) => {
+            if (appData.budgets[mKey] && appData.budgets[mKey][id]) {
+              appData.budgets[mKey][id].order = idx;
+            }
+          });
+          saveData();
+        }
+      });
+    }
+
     function render() {
       const mKey = getMonthKey(currentDate);
       const monthName = currentDate.toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
       document.getElementById("currentMonthLabel").innerText = monthName;
 
       const themes = appData.budgets[mKey] || {};
+      const orderedThemes = getOrderedThemeEntries(themes);
       const allExpenses = Object.values(appData.expenses || {}).filter(e => e.monthKey === mKey);
 
       let totalBudget = 0;
@@ -636,7 +690,7 @@
       const grid = document.getElementById("themesGrid");
       grid.innerHTML = "";
 
-      Object.entries(themes).forEach(([tId, theme]) => {
+      orderedThemes.forEach(([tId, theme]) => {
         const themeExpenses = allExpenses.filter(e => e.themeId === tId);
         const spent = themeExpenses.reduce((acc, cur) => acc + Number(cur.amount), 0);
         const limit = Number(theme.limit);
@@ -691,16 +745,22 @@
         }
 
         const card = document.createElement("div");
+        card.setAttribute("data-theme-id", tId);
         card.className = "bg-white dark:bg-zinc-900 rounded-2xl p-4 shadow-sm border border-slate-100 dark:border-zinc-800 flex flex-col justify-between hover:shadow-md transition";
         card.innerHTML = `
           <div>
             <div class="flex items-center justify-between mb-2">
-              <div class="flex items-center gap-2 cursor-pointer" onclick="filterHistoryByTheme('${tId}')">
-                <span class="w-3 h-3 rounded-full" style="background-color: ${theme.color}"></span>
-                <h3 class="font-bold text-slate-800 dark:text-white text-base">${theme.name}</h3>
-                ${theme.weeklyEnabled ? `<span class="text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-300 font-bold">Semanal</span>` : ""}
+              <div class="flex items-center gap-1.5 min-w-0">
+                <button type="button" class="drag-handle cursor-grab active:cursor-grabbing p-1 -ml-1 text-slate-300 dark:text-zinc-600 hover:text-slate-500 dark:hover:text-zinc-400 touch-none" title="Arrastar para reordenar">
+                  <i data-lucide="grip-vertical" class="w-4 h-4"></i>
+                </button>
+                <div class="flex items-center gap-2 cursor-pointer truncate" onclick="filterHistoryByTheme('${tId}')">
+                  <span class="w-3 h-3 rounded-full shrink-0" style="background-color: ${theme.color}"></span>
+                  <h3 class="font-bold text-slate-800 dark:text-white text-base truncate">${theme.name}</h3>
+                  ${theme.weeklyEnabled ? `<span class="text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-300 font-bold shrink-0">Semanal</span>` : ""}
+                </div>
               </div>
-              <button onclick="openThemeModal('${tId}')" class="text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 p-1" title="Editar tema">
+              <button onclick="openThemeModal('${tId}')" class="text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 p-1 shrink-0" title="Editar tema">
                 <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
               </button>
             </div>
@@ -734,6 +794,7 @@
 
       renderExpensesList(allExpenses, themes);
       lucide.createIcons();
+      initSortableThemes();
     }
 
     function renderExpensesList(allExpenses, themes) {
@@ -829,9 +890,10 @@
     function openExpenseModal(preselectedThemeId = null) {
       const mKey = getMonthKey(currentDate);
       const themes = appData.budgets[mKey] || {};
+      const orderedThemes = getOrderedThemeEntries(themes);
       const select = document.getElementById("expTheme");
       select.innerHTML = "";
-      Object.entries(themes).forEach(([id, t]) => {
+      orderedThemes.forEach(([id, t]) => {
         const opt = document.createElement("option");
         opt.value = id;
         opt.innerText = t.name;
@@ -972,7 +1034,6 @@
       }
     }
 
-    // CONTROLES DO MODAL DE TEMA (COM OPÇÃO SEMANAL)
     function toggleWeeklyInput() {
       const enabled = document.getElementById("themeWeeklyEnabled").checked;
       const box = document.getElementById("weeklyLimitBox");
@@ -1050,8 +1111,14 @@
       const color = document.getElementById("themeColor").value;
 
       const id = editId || "tema_" + Date.now();
-      const themeObj = { name, limit, weeklyEnabled, weeklyLimit, color };
+      const existingOrder = appData.budgets[mKey][id]?.order ?? Object.keys(appData.budgets[mKey]).length;
+      const themeObj = { name, limit, weeklyEnabled, weeklyLimit, color, order: existingOrder };
       appData.budgets[mKey][id] = themeObj;
+
+      if (!Array.isArray(appData.themeOrder)) appData.themeOrder = [];
+      if (!appData.themeOrder.includes(id)) {
+        appData.themeOrder.push(id);
+      }
 
       const scopeEl = document.querySelector('input[name="themeScope"]:checked');
       const scope = scopeEl ? scopeEl.value : "current";
