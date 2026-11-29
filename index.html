@@ -48,9 +48,8 @@
 
         <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200">
           <p class="font-semibold text-slate-800 mb-1">2. Link da Planilha Google (Sincronização)</p>
-          <p class="text-xs text-slate-500 mb-2">Cole abaixo a URL gerada no Google Apps Script para sincronizar os dados entre os dois celulares:</p>
+          <p class="text-xs text-slate-500 mb-2">Cole abaixo a URL gerada no Google Apps Script:</p>
           <input id="cfgScriptUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full p-2.5 rounded-lg border border-slate-300 text-xs font-mono bg-white focus:ring-2 focus:ring-indigo-500 outline-none" />
-          <p class="text-[11px] text-slate-400 mt-1">*Se deixar em branco, salva apenas neste celular.</p>
         </div>
 
         <button onclick="saveConfig()" class="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl shadow-md transition">
@@ -93,7 +92,7 @@
         </button>
         <div class="text-center">
           <span id="currentMonthLabel" class="font-bold text-lg capitalize tracking-wide">Novembro 2026</span>
-          <span id="syncStatusText" class="block text-[10px] text-indigo-200"></span>
+          <span id="syncStatusText" class="block text-[11px] font-medium text-emerald-200 min-h-[16px]"></span>
         </div>
         <button onclick="changeMonth(1)" class="p-2 hover:bg-white/20 rounded-xl transition">
           <i data-lucide="chevron-right" class="w-5 h-5"></i>
@@ -146,7 +145,6 @@
           <i data-lucide="plus" class="w-4 h-4"></i> Novo Tema
         </button>
       </div>
-
       <div id="themesGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5"></div>
     </section>
 
@@ -291,7 +289,9 @@
   <script>
     let currentDate = new Date();
     let selectedThemeFilter = null;
+    let isSaving = false;
     let appData = {
+      updatedAt: 0,
       budgets: {},
       expenses: {}
     };
@@ -305,8 +305,15 @@
     };
 
     function getConfig() {
-      const raw = localStorage.getItem("casal_budget_cfg_v2");
-      return raw ? JSON.parse(raw) : null;
+      const raw = localStorage.getItem("casal_budget_cfg_v3");
+      if (raw) return JSON.parse(raw);
+      // Migra configuração antiga se existir
+      const old = localStorage.getItem("casal_budget_cfg_v2");
+      if (old) {
+        localStorage.setItem("casal_budget_cfg_v3", old);
+        return JSON.parse(old);
+      }
+      return null;
     }
 
     function saveConfig() {
@@ -316,7 +323,7 @@
       const scriptUrl = document.getElementById("cfgScriptUrl").value.trim();
 
       const cfg = { user1, user2, activeUser, scriptUrl };
-      localStorage.setItem("casal_budget_cfg_v2", JSON.stringify(cfg));
+      localStorage.setItem("casal_budget_cfg_v3", JSON.stringify(cfg));
       document.getElementById("setupModal").classList.add("hidden");
       initApp();
     }
@@ -341,7 +348,7 @@
       const cfg = getConfig();
       if (!cfg) return;
       cfg.activeUser = cfg.activeUser === "user1" ? "user2" : "user1";
-      localStorage.setItem("casal_budget_cfg_v2", JSON.stringify(cfg));
+      localStorage.setItem("casal_budget_cfg_v3", JSON.stringify(cfg));
       updateUserHeader();
     }
 
@@ -352,68 +359,103 @@
       document.getElementById("headerUserName").innerText = name;
     }
 
-    function setStatus(text) {
-      document.getElementById("syncStatusText").innerText = text;
+    function setStatus(text, isError = false) {
+      const el = document.getElementById("syncStatusText");
+      el.innerText = text;
+      el.className = `block text-[11px] font-medium min-h-[16px] ${isError ? "text-amber-300" : "text-emerald-200"}`;
     }
 
-    // SINCRONIZAÇÃO COM GOOGLE SHEETS
+    // ENVIO VIA POST COM FORMDATA (SEM BLOQUEIO DE CORS)
     async function saveData() {
-      localStorage.setItem("casal_budget_data_v2", JSON.stringify(appData));
+      appData.updatedAt = Date.now();
+      localStorage.setItem("casal_budget_data_v3", JSON.stringify(appData));
       render();
 
       const cfg = getConfig();
-      if (cfg && cfg.scriptUrl) {
-        setStatus("Salvando na planilha...");
-        try {
-          await fetch(cfg.scriptUrl, {
-            method: "POST",
-            mode: "no-cors",
-            headers: { "Content-Type": "text/plain" },
-            body: JSON.stringify(appData)
-          });
-          setStatus("Sincronizado ✓");
+      if (!cfg || !cfg.scriptUrl) return;
+
+      isSaving = true;
+      setStatus("Salvando na planilha...");
+      try {
+        const formData = new URLSearchParams();
+        formData.append("payload", JSON.stringify(appData));
+
+        const res = await fetch(cfg.scriptUrl, {
+          method: "POST",
+          body: formData
+        });
+        const json = await res.json();
+        if (json && json.status === "ok") {
+          setStatus("Salvo na nuvem ✓");
           setTimeout(() => setStatus(""), 2500);
-        } catch (err) {
-          console.error(err);
-          setStatus("Erro ao sincronizar");
+        } else {
+          setStatus("Aviso: verifique a implantação da planilha", true);
         }
+      } catch (err) {
+        console.error("Erro ao salvar:", err);
+        setStatus("Erro ao salvar na planilha!", true);
+      } finally {
+        isSaving = false;
       }
     }
 
+    // LEITURA SEGURA (NUNCA SOBRESCREVE DADOS LOCAIS COM PLANILHA VAZIA)
     async function syncFromCloud(showFeedback = false) {
+      if (isSaving) return;
+
+      const localRaw = localStorage.getItem("casal_budget_data_v3");
+      if (localRaw && (!appData.budgets || Object.keys(appData.budgets).length === 0)) {
+        appData = JSON.parse(localRaw);
+      }
+
       const cfg = getConfig();
       if (!cfg || !cfg.scriptUrl) {
-        const local = localStorage.getItem("casal_budget_data_v2");
-        if (local) appData = JSON.parse(local);
-        ensureMonthThemes(getMonthKey(currentDate));
+        ensureMonthThemes(getMonthKey(currentDate), false);
         render();
         return;
       }
 
-      if (showFeedback) setStatus("Atualizando...");
+      if (showFeedback) setStatus("Buscando dados...");
       try {
-        const res = await fetch(cfg.scriptUrl);
+        const urlWithCacheBust = `${cfg.scriptUrl}?t=${Date.now()}`;
+        const res = await fetch(urlWithCacheBust);
         const cloudData = await res.json();
-        if (cloudData && (cloudData.budgets || cloudData.expenses)) {
-          appData = {
-            budgets: cloudData.budgets || {},
-            expenses: cloudData.expenses || {}
-          };
-          localStorage.setItem("casal_budget_data_v2", JSON.stringify(appData));
+
+        const cloudHasBudgets = cloudData && cloudData.budgets && Object.keys(cloudData.budgets).length > 0;
+        const localHasBudgets = appData && appData.budgets && Object.keys(appData.budgets).length > 0;
+
+        if (cloudHasBudgets) {
+          // Só substitui o local se a nuvem tiver dados mais recentes ou iguais
+          if (!localHasBudgets || (cloudData.updatedAt || 0) >= (appData.updatedAt || 0)) {
+            appData = {
+              updatedAt: cloudData.updatedAt || Date.now(),
+              budgets: cloudData.budgets || {},
+              expenses: cloudData.expenses || {}
+            };
+            localStorage.setItem("casal_budget_data_v3", JSON.stringify(appData));
+          } else {
+            // Dados locais são mais recentes que a nuvem: empurra para a nuvem
+            await saveData();
+          }
+        } else if (localHasBudgets) {
+          // A planilha estava vazia mas o celular já tinha dados: envia para a planilha!
+          await saveData();
+        } else {
+          // Ambos vazios (primeiro acesso): cria temas padrão e salva na planilha
+          ensureMonthThemes(getMonthKey(currentDate), true);
         }
-        ensureMonthThemes(getMonthKey(currentDate));
+
+        ensureMonthThemes(getMonthKey(currentDate), false);
         render();
         if (showFeedback) {
-          setStatus("Atualizado ✓");
+          setStatus("Sincronizado ✓");
           setTimeout(() => setStatus(""), 2000);
         }
       } catch (err) {
-        console.error(err);
-        const local = localStorage.getItem("casal_budget_data_v2");
-        if (local) appData = JSON.parse(local);
-        ensureMonthThemes(getMonthKey(currentDate));
+        console.error("Erro ao sincronizar:", err);
+        ensureMonthThemes(getMonthKey(currentDate), false);
         render();
-        if (showFeedback) setStatus("Sem conexão (modo offline)");
+        if (showFeedback) setStatus("Falha na conexão com a planilha", true);
       }
     }
 
@@ -424,11 +466,10 @@
         return;
       }
       updateUserHeader();
-      syncFromCloud(false);
+      syncFromCloud(true);
 
-      // Atualiza automaticamente a cada 20 segundos se estiver usando planilha
       if (cfg.scriptUrl && !window._syncInterval) {
-        window._syncInterval = setInterval(() => syncFromCloud(false), 20000);
+        window._syncInterval = setInterval(() => syncFromCloud(false), 30000);
       }
     }
 
@@ -448,7 +489,7 @@
       return Number(val || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
     }
 
-    function ensureMonthThemes(mKey) {
+    function ensureMonthThemes(mKey, shouldSave = true) {
       if (!appData.budgets) appData.budgets = {};
       if (!appData.budgets[mKey]) {
         const prevKey = addMonthsToKey(mKey, -1);
@@ -457,13 +498,13 @@
         } else {
           appData.budgets[mKey] = JSON.parse(JSON.stringify(DEFAULT_THEMES));
         }
-        saveData();
+        if (shouldSave) saveData();
       }
     }
 
     function changeMonth(delta) {
       currentDate = new Date(currentDate.getFullYear(), currentDate.getMonth() + delta, 1);
-      ensureMonthThemes(getMonthKey(currentDate));
+      ensureMonthThemes(getMonthKey(currentDate), true);
       render();
     }
 
@@ -717,7 +758,7 @@
 
         for (let i = 0; i < count; i++) {
           const targetMonth = addMonthsToKey(baseMonthKey, i);
-          ensureMonthThemes(targetMonth);
+          ensureMonthThemes(targetMonth, false);
           const id = "exp_" + Date.now() + "_" + i + "_" + Math.random().toString(36).slice(2, 5);
           const itemDate = i === 0 ? dateStr : `${targetMonth}-${dateStr.slice(8, 10)}`;
           appData.expenses[id] = {
@@ -736,7 +777,7 @@
       } else if (type === "recurring") {
         for (let i = 0; i < 12; i++) {
           const targetMonth = addMonthsToKey(baseMonthKey, i);
-          ensureMonthThemes(targetMonth);
+          ensureMonthThemes(targetMonth, false);
           const id = "exp_" + Date.now() + "_" + i + "_" + Math.random().toString(36).slice(2, 5);
           const itemDate = i === 0 ? dateStr : `${targetMonth}-${dateStr.slice(8, 10)}`;
           appData.expenses[id] = {
