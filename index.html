@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Controle Mensal Compartilhado</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; background-color: #f8fafc; -webkit-tap-highlight-color: transparent; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="text-slate-800 pb-24">
+
+  <!-- TELA DE CONFIGURAÇÃO INICIAL (FIREBASE E USUÁRIO) -->
+  <div id="setupModal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-xl font-bold text-slate-900 flex items-center gap-2">
+          <i data-lucide="settings" class="w-5 h-5 text-indigo-600"></i> Configuração
+        </h2>
+        <button id="closeSetupBtn" onclick="closeSetup()" class="text-slate-400 hover:text-slate-600 hidden">
+          <i data-lucide="x" class="w-6 h-6"></i>
+        </button>
+      </div>
+
+      <div class="space-y-4 text-sm">
+        <div class="bg-indigo-50 p-3 rounded-xl text-indigo-900">
+          <p class="font-semibold mb-1">1. Identificação do Casal</p>
+          <p class="text-xs text-indigo-700 mb-3">Defina os nomes e escolha quem está usando este celular agora:</p>
+          <div class="grid grid-cols-2 gap-2 mb-3">
+            <div>
+              <label class="block text-xs font-medium mb-1">Nome Pessoa 1</label>
+              <input id="cfgUser1" type="text" value="Fabíula" class="w-full px-3 py-2 rounded-lg border border-indigo-200 bg-white font-medium" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium mb-1">Nome Pessoa 2</label>
+              <input id="cfgUser2" type="text" value="Samuel" class="w-full px-3 py-2 rounded-lg border border-indigo-200 bg-white font-medium" />
+            </div>
+          </div>
+          <label class="block text-xs font-medium mb-1">Quem está acessando neste aparelho?</label>
+          <select id="cfgActiveUser" class="w-full px-3 py-2 rounded-lg border border-indigo-200 bg-white font-semibold text-indigo-900">
+            <option value="user1">Pessoa 1</option>
+            <option value="user2">Pessoa 2</option>
+          </select>
+        </div>
+
+        <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+          <p class="font-semibold text-slate-800 mb-1">2. Sincronização na Nuvem (Firebase)</p>
+          <p class="text-xs text-slate-500 mb-2">Cole abaixo o objeto <code>firebaseConfig</code> ou a URL do seu Realtime Database para sincronizar entre os dois celulares:</p>
+          <textarea id="cfgFirebaseJson" rows="5" placeholder='Cole aqui o trecho { apiKey: "...", databaseURL: "https://...", projectId: "..." }' class="w-full p-2.5 rounded-lg border border-slate-300 text-xs font-mono bg-white focus:ring-2 focus:ring-indigo-500 outline-none"></textarea>
+          <p class="text-[11px] text-slate-400 mt-1">*Se deixar em branco, o app funciona apenas localmente neste aparelho.</p>
+        </div>
+
+        <button onclick="saveConfig()" class="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl shadow-md transition">
+          Salvar e Abrir Aplicativo
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CABEÇALHO SUPERIOR -->
+  <header class="bg-gradient-to-br from-indigo-700 via-indigo-600 to-violet-700 text-white pt-5 pb-16 px-4 rounded-b-3xl shadow-lg">
+    <div class="max-w-3xl mx-auto">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2">
+          <div class="bg-white/20 p-2 rounded-xl backdrop-blur-sm">
+            <i data-lucide="wallet" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h1 class="font-bold text-base leading-tight">Orçamento do Casal</h1>
+            <button onclick="switchUserQuick()" id="activeUserBadge" class="text-xs text-indigo-100 flex items-center gap-1 hover:underline">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 inline-block"></span>
+              Usando como: <strong id="headerUserName">Fabíula</strong> (trocar)
+            </button>
+          </div>
+        </div>
+        <button onclick="openSetup()" class="p-2 bg-white/15 hover:bg-white/25 rounded-xl transition" title="Configurações">
+          <i data-lucide="settings" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- SELETOR DE MÊS -->
+      <div class="flex items-center justify-between bg-white/15 backdrop-blur-md rounded-2xl p-2 mb-4">
+        <button onclick="changeMonth(-1)" class="p-2 hover:bg-white/20 rounded-xl transition">
+          <i data-lucide="chevron-left" class="w-5 h-5"></i>
+        </button>
+        <div class="text-center">
+          <span id="currentMonthLabel" class="font-bold text-lg capitalize tracking-wide">Novembro 2026</span>
+        </div>
+        <button onclick="changeMonth(1)" class="p-2 hover:bg-white/20 rounded-xl transition">
+          <i data-lucide="chevron-right" class="w-5 h-5"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- CONTEÚDO PRINCIPAL -->
+  <main class="max-w-3xl mx-auto px-4 -mt-12 space-y-5">
+
+    <!-- CARD RESUMO GERAL -->
+    <section class="bg-white rounded-2xl p-5 shadow-md border border-slate-100">
+      <div class="flex justify-between items-start mb-3">
+        <div>
+          <p class="text-xs font-medium text-slate-400 uppercase tracking-wider">Saldo Livre Total</p>
+          <p id="totalRemaining" class="text-3xl font-bold text-slate-900 mt-0.5">R$ 0,00</p>
+        </div>
+        <button onclick="copyPreviousMonthBudgets()" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition">
+          <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copiar mês anterior
+        </button>
+      </div>
+      <div class="grid grid-cols-2 gap-3 pt-3 border-t border-slate-100 text-sm">
+        <div>
+          <span class="text-xs text-slate-400 block">Orçamento Definido</span>
+          <span id="totalBudget" class="font-semibold text-slate-700">R$ 0,00</span>
+        </div>
+        <div class="text-right">
+          <span class="text-xs text-slate-400 block">Total Gasto no Mês</span>
+          <span id="totalSpent" class="font-semibold text-rose-600">R$ 0,00</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABAS DE NAVEGAÇÃO -->
+    <div class="flex bg-slate-200/70 p-1 rounded-xl">
+      <button id="tabThemesBtn" onclick="switchTab('themes')" class="flex-1 py-2 text-sm font-semibold rounded-lg bg-white text-indigo-700 shadow-sm transition">
+        Temas e Saldos
+      </button>
+      <button id="tabHistoryBtn" onclick="switchTab('history')" class="flex-1 py-2 text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition">
+        Extrato do Mês
+      </button>
+    </div>
+
+    <!-- SEÇÃO 1: CARDS POR TEMA -->
+    <section id="themesView" class="space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="font-bold text-slate-800 text-base">Saldos por Tema</h2>
+        <button onclick="openThemeModal()" class="text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-2 rounded-xl flex items-center gap-1 shadow-sm transition">
+          <i data-lucide="plus" class="w-4 h-4"></i> Novo Tema
+        </button>
+      </div>
+
+      <div id="themesGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+        <!-- Cards injetados via JS -->
+      </div>
+    </section>
+
+    <!-- SEÇÃO 2: EXTRATO COMPLETO -->
+    <section id="historyView" class="hidden space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="font-bold text-slate-800 text-base" id="historyTitle">Todos os Lançamentos</h2>
+        <button id="clearFilterBtn" onclick="filterHistoryByTheme(null)" class="hidden text-xs text-indigo-600 font-semibold hover:underline">
+          Ver todos os temas
+        </button>
+      </div>
+      <div id="expensesList" class="space-y-2.5">
+        <!-- Lista injetada via JS -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- MODAL: LANÇAR GASTO -->
+  <div id="expenseModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-40 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white rounded-t-3xl sm:rounded-2xl max-w-md w-full p-6 shadow-2xl max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold text-slate-900">Lançar Gasto</h3>
+        <button onclick="closeExpenseModal()" class="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg">
+          <i data-lucide="x" class="w-6 h-6"></i>
+        </button>
+      </div>
+
+      <form onsubmit="submitExpense(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Tema</label>
+          <select id="expTheme" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 font-semibold text-slate-800 outline-none focus:border-indigo-500"></select>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Valor (R$)</label>
+            <input id="expAmount" type="number" step="0.01" min="0.01" required placeholder="0,00" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-lg font-bold text-slate-900 outline-none focus:border-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Data</label>
+            <input id="expDate" type="date" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-medium text-slate-800 outline-none focus:border-indigo-500" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Descrição</label>
+          <input id="expDesc" type="text" required placeholder="Ex: Compra semanal, Padaria, Internet..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-indigo-500" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Quem gastou?</label>
+          <select id="expUser" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-medium outline-none focus:border-indigo-500"></select>
+        </div>
+
+        <!-- TIPO DE LANÇAMENTO -->
+        <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-3">
+          <label class="block text-xs font-semibold text-slate-600 uppercase">Tipo de Lançamento</label>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" onclick="setExpenseType('single')" id="typeSingleBtn" class="py-2 px-2 text-xs font-semibold rounded-lg border bg-indigo-600 text-white border-indigo-600 transition">
+              À vista
+            </button>
+            <button type="button" onclick="setExpenseType('installment')" id="typeInstallmentBtn" class="py-2 px-2 text-xs font-semibold rounded-lg border bg-white text-slate-600 border-slate-200 transition">
+              Parcelado
+            </button>
+            <button type="button" onclick="setExpenseType('recurring')" id="typeRecurringBtn" class="py-2 px-2 text-xs font-semibold rounded-lg border bg-white text-slate-600 border-slate-200 transition">
+              Fixo Mensal
+            </button>
+          </div>
+          <input type="hidden" id="expType" value="single" />
+
+          <!-- OPÇÕES DE PARCELAMENTO -->
+          <div id="installmentOptions" class="hidden pt-2 border-t border-slate-200 space-y-2.5">
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-xs text-slate-500 mb-1">Nº de Parcelas</label>
+                <input id="expInstallments" type="number" min="2" max="48" value="2" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm font-semibold" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-500 mb-1">O valor digitado é:</label>
+                <select id="expInstallmentMode" class="w-full px-2 py-2 rounded-lg border border-slate-300 bg-white text-xs font-semibold">
+                  <option value="total">Valor Total</option>
+                  <option value="parcel">Valor da Parcela</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- AVISO DE RECORRÊNCIA -->
+          <div id="recurringOptions" class="hidden pt-2 border-t border-slate-200">
+            <p class="text-xs text-indigo-700 bg-indigo-50 p-2 rounded-lg">
+              Este valor será lançado automaticamente neste mês e nos próximos 11 meses como custo fixo.
+            </p>
+          </div>
+        </div>
+
+        <button type="submit" class="w-full py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl shadow-md transition">
+          Confirmar Lançamento
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: CRIAR / EDITAR TEMA -->
+  <div id="themeModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-40 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="themeModalTitle" class="text-lg font-bold text-slate-900">Novo Tema</h3>
+        <button onclick="closeThemeModal()" class="text-slate-400 hover:text-slate-600">
+          <i data-lucide="x" class="w-6 h-6"></i>
+        </button>
+      </div>
+      <form onsubmit="submitTheme(event)" class="space-y-4">
+        <input type="hidden" id="editThemeId" />
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Nome do Tema</label>
+          <input id="themeName" type="text" required placeholder="Ex: Mercado, Lazer, Casa..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold outline-none focus:border-indigo-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Orçamento Mensal (R$)</label>
+          <input id="themeLimit" type="number" step="0.01" min="0" required placeholder="1750,00" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-lg font-bold outline-none focus:border-indigo-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Cor de Destaque</label>
+          <div class="flex gap-2" id="colorPicker">
+            <button type="button" onclick="selectColor('#4f46e5')" class="w-8 h-8 rounded-full bg-indigo-600 ring-2 ring-offset-2 ring-indigo-600" data-color="#4f46e5"></button>
+            <button type="button" onclick="selectColor('#059669')" class="w-8 h-8 rounded-full bg-emerald-600" data-color="#059669"></button>
+            <button type="button" onclick="selectColor('#d97706')" class="w-8 h-8 rounded-full bg-amber-600" data-color="#d97706"></button>
+            <button type="button" onclick="selectColor('#e11d48')" class="w-8 h-8 rounded-full bg-rose-600" data-color="#e11d48"></button>
+            <button type="button" onclick="selectColor('#0284c7')" class="w-8 h-8 rounded-full bg-sky-600" data-color="#0284c7"></button>
+            <button type="button" onclick="selectColor('#7c3aed')" class="w-8 h-8 rounded-full bg-violet-600" data-color="#7c3aed"></button>
+          </div>
+          <input type="hidden" id="themeColor" value="#4f46e5" />
+        </div>
+        <div class="flex gap-2 pt-2">
+          <button type="button" id="deleteThemeBtn" onclick="deleteCurrentTheme()" class="hidden px-4 py-3 bg-rose-50 text-rose-600 font-semibold rounded-xl hover:bg-rose-100 transition">
+            Excluir
+          </button>
+          <button type="submit" class="flex-1 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl shadow-md transition">
+            Salvar Tema
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- FIREBASE SDK -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    // ESTADO GLOBAL
+    let currentDate = new Date();
+    let selectedThemeFilter = null;
+    let db = null;
+    let appData = {
+      budgets: {}, // { "2026-11": { "mercado": { name: "Mercado", limit: 1750, color: "#059669" } } }
+      expenses: {} // { "exp_123": { id, monthKey, themeId, amount, desc, date, user, type, groupId, installmentInfo } }
+    };
+
+    const DEFAULT_THEMES = {
+      mercado: { name: "Mercado", limit: 1750, color: "#059669" },
+      casa: { name: "Casa e Contas", limit: 1200, color: "#4f46e5" },
+      transporte: { name: "Transporte", limit: 600, color: "#0284c7" },
+      lazer: { name: "Lazer e Saídas", limit: 500, color: "#d97706" },
+      saude: { name: "Saúde e Farmácia", limit: 400, color: "#e11d48" }
+    };
+
+    // CONFIGURAÇÃO LOCAL
+    function getConfig() {
+      const raw = localStorage.getItem("casal_budget_cfg");
+      return raw ? JSON.parse(raw) : null;
+    }
+
+    function parseFirebaseConfig(input) {
+      if (!input || !input.trim()) return null;
+      try {
+        return JSON.parse(input);
+      } catch (e) {
+        // Tenta extrair chaves de texto colado direto do console JS do Firebase
+        const extract = (key) => {
+          const match = input.match(new RegExp(key + `\\s*:\\s*["']([^"']+)["']`));
+          return match ? match[1] : "";
+        };
+        const databaseURL = extract("databaseURL");
+        const apiKey = extract("apiKey");
+        const projectId = extract("projectId");
+        if (databaseURL || projectId) {
+          return { apiKey, databaseURL, projectId };
+        }
+        return null;
+      }
+    }
+
+    window.saveConfig = () => {
+      const user1 = document.getElementById("cfgUser1").value.trim() || "Pessoa 1";
+      const user2 = document.getElementById("cfgUser2").value.trim() || "Pessoa 2";
+      const activeUser = document.getElementById("cfgActiveUser").value;
+      const firebaseRaw = document.getElementById("cfgFirebaseJson").value;
+
+      const cfg = { user1, user2, activeUser, firebaseRaw };
+      localStorage.setItem("casal_budget_cfg", JSON.stringify(cfg));
+      document.getElementById("setupModal").classList.add("hidden");
+      initApp();
+    };
+
+    window.openSetup = () => {
+      const cfg = getConfig();
+      if (cfg) {
+        document.getElementById("cfgUser1").value = cfg.user1;
+        document.getElementById("cfgUser2").value = cfg.user2;
+        document.getElementById("cfgActiveUser").value = cfg.activeUser;
+        document.getElementById("cfgFirebaseJson").value = cfg.firebaseRaw || "";
+        document.getElementById("closeSetupBtn").classList.remove("hidden");
+      }
+      document.getElementById("setupModal").classList.remove("hidden");
+    };
+
+    window.closeSetup = () => {
+      document.getElementById("setupModal").classList.add("hidden");
+    };
+
+    window.switchUserQuick = () => {
+      const cfg = getConfig();
+      if (!cfg) return;
+      cfg.activeUser = cfg.activeUser === "user1" ? "user2" : "user1";
+      localStorage.setItem("casal_budget_cfg", JSON.stringify(cfg));
+      updateUserHeader();
+    };
+
+    function updateUserHeader() {
+      const cfg = getConfig();
+      if (!cfg) return;
+      const name = cfg.activeUser === "user1" ? cfg.user1 : cfg.user2;
+      document.getElementById("headerUserName").innerText = name;
+    }
+
+    // PERSISTÊNCIA (FIREBASE OU LOCALSTORAGE)
+    function saveData() {
+      if (db) {
+        set(ref(db, "orcamento_casal"), appData);
+      } else {
+        localStorage.setItem("casal_budget_data", JSON.stringify(appData));
+        render();
+      }
+    }
+
+    function initApp() {
+      const cfg = getConfig();
+      if (!cfg) {
+        document.getElementById("setupModal").classList.remove("hidden");
+        return;
+      }
+      updateUserHeader();
+
+      const fbConfig = parseFirebaseConfig(cfg.firebaseRaw);
+      if (fbConfig && (fbConfig.databaseURL || fbConfig.projectId)) {
+        try {
+          const app = initializeApp(fbConfig);
+          db = getDatabase(app);
+          onValue(ref(db, "orcamento_casal"), (snapshot) => {
+            const val = snapshot.val();
+            if (val) {
+              appData = {
+                budgets: val.budgets || {},
+                expenses: val.expenses || {}
+              };
+            }
+            ensureMonthThemes(getMonthKey(currentDate));
+            render();
+          });
+        } catch (err) {
+          console.error("Erro ao conectar Firebase:", err);
+          alert("Não foi possível conectar ao Firebase. Verifique o código colado nas configurações.");
+        }
+      } else {
+        const local = localStorage.getItem("casal_budget_data");
+        if (local) appData = JSON.parse(local);
+        ensureMonthThemes(getMonthKey(currentDate));
+        render();
+      }
+    }
+
+    // UTILITÁRIOS DE DATA E MOEDA
+    function getMonthKey(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, "0");
+      return `${y}-${m}`;
+    }
+
+    function addMonthsToKey(monthKey, offset) {
+      const [y, m] = monthKey.split("-").map(Number);
+      const d = new Date(y, m - 1 + offset, 1);
+      return getMonthKey(d);
+    }
+
+    function formatBRL(val) {
+      return Number(val || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+    }
+
+    function ensureMonthThemes(mKey) {
+      if (!appData.budgets) appData.budgets = {};
+      if (!appData.budgets[mKey]) {
+        // Verifica se existe mês anterior para copiar automaticamente, senão usa padrão
+        const prevKey = addMonthsToKey(mKey, -1);
+        if (appData.budgets[prevKey]) {
+          appData.budgets[mKey] = JSON.parse(JSON.stringify(appData.budgets[prevKey]));
+        } else {
+          appData.budgets[mKey] = JSON.parse(JSON.stringify(DEFAULT_THEMES));
+        }
+        saveData();
+      }
+    }
+
+    window.changeMonth = (delta) => {
+      currentDate = new Date(currentDate.getFullYear(), currentDate.getMonth() + delta, 1);
+      ensureMonthThemes(getMonthKey(currentDate));
+      render();
+    };
+
+    window.copyPreviousMonthBudgets = () => {
+      const mKey = getMonthKey(currentDate);
+      const prevKey = addMonthsToKey(mKey, -1);
+      if (!appData.budgets[prevKey]) {
+        alert("Não há orçamento cadastrado no mês anterior para copiar.");
+        return;
+      }
+      if (confirm("Deseja substituir os limites dos temas deste mês pelos valores do mês anterior?")) {
+        appData.budgets[mKey] = JSON.parse(JSON.stringify(appData.budgets[prevKey]));
+        saveData();
+      }
+    };
+
+    // RENDERIZAÇÃO DA INTERFACE
+    function render() {
+      const mKey = getMonthKey(currentDate);
+      const monthName = currentDate.toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
+      document.getElementById("currentMonthLabel").innerText = monthName;
+
+      const themes = appData.budgets[mKey] || {};
+      const allExpenses = Object.values(appData.expenses || {}).filter(e => e.monthKey === mKey);
+
+      let totalBudget = 0;
+      let totalSpent = 0;
+
+      const grid = document.getElementById("themesGrid");
+      grid.innerHTML = "";
+
+      Object.entries(themes).forEach(([tId, theme]) => {
+        const themeExpenses = allExpenses.filter(e => e.themeId === tId);
+        const spent = themeExpenses.reduce((acc, cur) => acc + Number(cur.amount), 0);
+        const limit = Number(theme.limit);
+        const remaining = limit - spent;
+
+        totalBudget += limit;
+        totalSpent += spent;
+
+        const pctRemaining = limit > 0 ? (remaining / limit) * 100 : 0;
+        const pctUsed = limit > 0 ? Math.min(100, Math.max(0, (spent / limit) * 100)) : 100;
+
+        let barColor = "bg-emerald-500";
+        let statusText = "text-emerald-600";
+        if (pctRemaining <= 20) {
+          barColor = "bg-rose-500";
+          statusText = "text-rose-600";
+        } else if (pctRemaining <= 50) {
+          barColor = "bg-amber-500";
+          statusText = "text-amber-600";
+        }
+
+        const card = document.createElement("div");
+        card.className = "bg-white rounded-2xl p-4 shadow-sm border border-slate-100 flex flex-col justify-between hover:shadow-md transition";
+        card.innerHTML = `
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <div class="flex items-center gap-2 cursor-pointer" onclick="filterHistoryByTheme('${tId}')">
+                <span class="w-3 h-3 rounded-full" style="background-color: ${theme.color}"></span>
+                <h3 class="font-bold text-slate-800 text-base">${theme.name}</h3>
+              </div>
+              <button onclick="openThemeModal('${tId}')" class="text-slate-400 hover:text-slate-600 p-1" title="Editar tema">
+                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+
+            <div class="cursor-pointer" onclick="filterHistoryByTheme('${tId}')">
+              <p class="text-xs text-slate-400">Saldo restante</p>
+              <p class="text-2xl font-bold ${remaining < 0 ? 'text-rose-600' : 'text-slate-900'}">${formatBRL(remaining)}</p>
+              <p class="text-xs text-slate-500 mt-0.5">Gasto ${formatBRL(spent)} de ${formatBRL(limit)}</p>
+
+              <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden mt-3">
+                <div class="h-full ${barColor} transition-all duration-300" style="width: ${100 - pctUsed}%"></div>
+              </div>
+            </div>
+          </div>
+
+          <button onclick="openExpenseModal('${tId}')" class="mt-4 w-full py-2.5 bg-slate-50 hover:bg-indigo-50 text-indigo-700 font-semibold text-xs rounded-xl border border-slate-200 hover:border-indigo-200 flex items-center justify-center gap-1.5 transition">
+            <i data-lucide="plus-circle" class="w-4 h-4"></i> Lançar Gasto
+          </button>
+        `;
+        grid.appendChild(card);
+      });
+
+      const totalRemaining = totalBudget - totalSpent;
+      document.getElementById("totalBudget").innerText = formatBRL(totalBudget);
+      document.getElementById("totalSpent").innerText = formatBRL(totalSpent);
+      const remEl = document.getElementById("totalRemaining");
+      remEl.innerText = formatBRL(totalRemaining);
+      remEl.className = `text-3xl font-bold mt-0.5 ${totalRemaining < 0 ? 'text-rose-600' : 'text-slate-900'}`;
+
+      renderExpensesList(allExpenses, themes);
+      lucide.createIcons();
+    }
+
+    function renderExpensesList(allExpenses, themes) {
+      const listEl = document.getElementById("expensesList");
+      listEl.innerHTML = "";
+
+      let filtered = [...allExpenses];
+      if (selectedThemeFilter && themes[selectedThemeFilter]) {
+        filtered = filtered.filter(e => e.themeId === selectedThemeFilter);
+        document.getElementById("historyTitle").innerText = `Extrato: ${themes[selectedThemeFilter].name}`;
+        document.getElementById("clearFilterBtn").classList.remove("hidden");
+      } else {
+        document.getElementById("historyTitle").innerText = "Todos os Lançamentos do Mês";
+        document.getElementById("clearFilterBtn").classList.add("hidden");
+      }
+
+      filtered.sort((a, b) => new Date(b.date) - new Date(a.date));
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div class="bg-white rounded-2xl p-8 text-center text-slate-400 text-sm border border-slate-100">Nenhum gasto lançado neste período.</div>`;
+        return;
+      }
+
+      const cfg = getConfig() || { user1: "Pessoa 1", user2: "Pessoa 2" };
+
+      filtered.forEach(exp => {
+        const theme = themes[exp.themeId] || { name: "Geral", color: "#64748b" };
+        const userName = exp.user === "user1" ? cfg.user1 : cfg.user2;
+        const userBadgeClass = exp.user === "user1" ? "bg-purple-100 text-purple-700" : "bg-sky-100 text-sky-700";
+        const dateFormatted = exp.date.split("-").reverse().join("/");
+
+        let typeTag = "";
+        if (exp.type === "installment") {
+          typeTag = `<span class="text-[10px] bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded font-semibold">Parcela ${exp.installmentInfo}</span>`;
+        } else if (exp.type === "recurring") {
+          typeTag = `<span class="text-[10px] bg-indigo-100 text-indigo-800 px-1.5 py-0.5 rounded font-semibold">Fixo Mensal</span>`;
+        }
+
+        const item = document.createElement("div");
+        item.className = "bg-white p-3.5 rounded-2xl shadow-sm border border-slate-100 flex items-center justify-between gap-3";
+        item.innerHTML = `
+          <div class="flex items-start gap-3 min-w-0">
+            <span class="w-2.5 h-2.5 rounded-full mt-1.5 shrink-0" style="background-color: ${theme.color}"></span>
+            <div class="min-w-0">
+              <p class="font-semibold text-slate-800 text-sm truncate">${exp.desc}</p>
+              <div class="flex flex-wrap items-center gap-1.5 mt-1">
+                <span class="text-xs text-slate-400">${dateFormatted}</span>
+                <span class="text-[10px] px-2 py-0.5 rounded-full font-semibold ${userBadgeClass}">${userName}</span>
+                <span class="text-[10px] bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded font-medium">${theme.name}</span>
+                ${typeTag}
+              </div>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <span class="font-bold text-slate-900 text-sm">${formatBRL(exp.amount)}</span>
+            <button onclick="deleteExpense('${exp.id}')" class="p-1.5 text-slate-300 hover:text-rose-600 transition" title="Excluir">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
+          </div>
+        `;
+        listEl.appendChild(item);
+      });
+    }
+
+    // NAVEGAÇÃO DE ABAS
+    window.switchTab = (tab) => {
+      const themesView = document.getElementById("themesView");
+      const historyView = document.getElementById("historyView");
+      const btnT = document.getElementById("tabThemesBtn");
+      const btnH = document.getElementById("tabHistoryBtn");
+
+      if (tab === "themes") {
+        themesView.classList.remove("hidden");
+        historyView.classList.add("hidden");
+        btnT.className = "flex-1 py-2 text-sm font-semibold rounded-lg bg-white text-indigo-700 shadow-sm transition";
+        btnH.className = "flex-1 py-2 text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition";
+      } else {
+        themesView.classList.add("hidden");
+        historyView.classList.remove("hidden");
+        btnH.className = "flex-1 py-2 text-sm font-semibold rounded-lg bg-white text-indigo-700 shadow-sm transition";
+        btnT.className = "flex-1 py-2 text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition";
+      }
+    };
+
+    window.filterHistoryByTheme = (themeId) => {
+      selectedThemeFilter = themeId;
+      switchTab("history");
+      render();
+    };
+
+    // MODAL DE LANÇAMENTO DE GASTO
+    window.openExpenseModal = (preselectedThemeId = null) => {
+      const mKey = getMonthKey(currentDate);
+      const themes = appData.budgets[mKey] || {};
+      const select = document.getElementById("expTheme");
+      select.innerHTML = "";
+      Object.entries(themes).forEach(([id, t]) => {
+        const opt = document.createElement("option");
+        opt.value = id;
+        opt.innerText = t.name;
+        if (id === preselectedThemeId) opt.selected = true;
+        select.appendChild(opt);
+      });
+
+      const cfg = getConfig() || { user1: "Pessoa 1", user2: "Pessoa 2", activeUser: "user1" };
+      const userSelect = document.getElementById("expUser");
+      userSelect.innerHTML = `
+        <option value="user1" ${cfg.activeUser === "user1" ? "selected" : ""}>${cfg.user1}</option>
+        <option value="user2" ${cfg.activeUser === "user2" ? "selected" : ""}>${cfg.user2}</option>
+      `;
+
+      // Define data padrão dentro do mês visualizado
+      const today = new Date();
+      const defaultDate = (today.getFullYear() === currentDate.getFullYear() && today.getMonth() === currentDate.getMonth())
+        ? today.toISOString().split("T")[0]
+        : `${mKey}-01`;
+
+      document.getElementById("expDate").value = defaultDate;
+      document.getElementById("expAmount").value = "";
+      document.getElementById("expDesc").value = "";
+      setExpenseType("single");
+      document.getElementById("expenseModal").classList.remove("hidden");
+    };
+
+    window.closeExpenseModal = () => {
+      document.getElementById("expenseModal").classList.add("hidden");
+    };
+
+    window.setExpenseType = (type) => {
+      document.getElementById("expType").value = type;
+      const btns = {
+        single: document.getElementById("typeSingleBtn"),
+        installment: document.getElementById("typeInstallmentBtn"),
+        recurring: document.getElementById("typeRecurringBtn")
+      };
+      Object.entries(btns).forEach(([k, btn]) => {
+        if (k === type) {
+          btn.className = "py-2 px-2 text-xs font-semibold rounded-lg border bg-indigo-600 text-white border-indigo-600 transition";
+        } else {
+          btn.className = "py-2 px-2 text-xs font-semibold rounded-lg border bg-white text-slate-600 border-slate-200 transition";
+        }
+      });
+
+      document.getElementById("installmentOptions").classList.toggle("hidden", type !== "installment");
+      document.getElementById("recurringOptions").classList.toggle("hidden", type !== "recurring");
+    };
+
+    window.submitExpense = (e) => {
+      e.preventDefault();
+      const themeId = document.getElementById("expTheme").value;
+      const rawAmount = parseFloat(document.getElementById("expAmount").value);
+      const dateStr = document.getElementById("expDate").value;
+      const desc = document.getElementById("expDesc").value.trim();
+      const user = document.getElementById("expUser").value;
+      const type = document.getElementById("expType").value;
+
+      const baseMonthKey = dateStr.slice(0, 7);
+      const groupId = "grp_" + Date.now();
+
+      if (type === "single") {
+        const id = "exp_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+        appData.expenses[id] = {
+          id, monthKey: baseMonthKey, themeId, amount: rawAmount, desc, date: dateStr, user, type: "single", groupId
+        };
+      } else if (type === "installment") {
+        const count = parseInt(document.getElementById("expInstallments").value) || 2;
+        const mode = document.getElementById("expInstallmentMode").value;
+        const parcelAmount = mode === "total" ? Number((rawAmount / count).toFixed(2)) : rawAmount;
+
+        for (let i = 0; i < count; i++) {
+          const targetMonth = addMonthsToKey(baseMonthKey, i);
+          ensureMonthThemes(targetMonth);
+          const id = "exp_" + Date.now() + "_" + i + "_" + Math.random().toString(36).slice(2, 5);
+          const itemDate = i === 0 ? dateStr : `${targetMonth}-${dateStr.slice(8, 10)}`;
+          appData.expenses[id] = {
+            id,
+            monthKey: targetMonth,
+            themeId,
+            amount: parcelAmount,
+            desc: `${desc} (${i + 1}/${count})`,
+            date: itemDate,
+            user,
+            type: "installment",
+            installmentInfo: `${i + 1}/${count}`,
+            groupId
+          };
+        }
+      } else if (type === "recurring") {
+        for (let i = 0; i < 12; i++) {
+          const targetMonth = addMonthsToKey(baseMonthKey, i);
+          ensureMonthThemes(targetMonth);
+          const id = "exp_" + Date.now() + "_" + i + "_" + Math.random().toString(36).slice(2, 5);
+          const itemDate = i === 0 ? dateStr : `${targetMonth}-${dateStr.slice(8, 10)}`;
+          appData.expenses[id] = {
+            id,
+            monthKey: targetMonth,
+            themeId,
+            amount: rawAmount,
+            desc,
+            date: itemDate,
+            user,
+            type: "recurring",
+            groupId
+          };
+        }
+      }
+
+      saveData();
+      closeExpenseModal();
+    };
+
+    window.deleteExpense = (id) => {
+      const target = appData.expenses[id];
+      if (!target) return;
+
+      if (target.type === "single") {
+        if (confirm(`Excluir "${target.desc}" (${formatBRL(target.amount)})?`)) {
+          delete appData.expenses[id];
+          saveData();
+        }
+      } else {
+        const choice = prompt(
+          `Este é um lançamento ${target.type === "installment" ? "parcelado" : "fixo mensal"}.\n` +
+          `Digite 1 para excluir APENAS este mês.\n` +
+          `Digite 2 para excluir ESTE E TODOS OS MESES SEGUINTES.`
+        );
+        if (choice === "1") {
+          delete appData.expenses[id];
+          saveData();
+        } else if (choice === "2") {
+          Object.values(appData.expenses).forEach(item => {
+            if (item.groupId === target.groupId && item.monthKey >= target.monthKey) {
+              delete appData.expenses[item.id];
+            }
+          });
+          saveData();
+        }
+      }
+    };
+
+    // MODAL DE TEMAS
+    window.openThemeModal = (themeId = null) => {
+      const mKey = getMonthKey(currentDate);
+      document.getElementById("editThemeId").value = themeId || "";
+      if (themeId && appData.budgets[mKey][themeId]) {
+        const t = appData.budgets[mKey][themeId];
+        document.getElementById("themeModalTitle").innerText = "Editar Tema";
+        document.getElementById("themeName").value = t.name;
+        document.getElementById("themeLimit").value = t.limit;
+        selectColor(t.color);
+        document.getElementById("deleteThemeBtn").classList.remove("hidden");
+      } else {
+        document.getElementById("themeModalTitle").innerText = "Novo Tema";
+        document.getElementById("themeName").value = "";
+        document.getElementById("themeLimit").value = "";
+        selectColor("#4f46e5");
+        document.getElementById("deleteThemeBtn").classList.add("hidden");
+      }
+      document.getElementById("themeModal").classList.remove("hidden");
+    };
+
+    window.closeThemeModal = () => {
+      document.getElementById("themeModal").classList.add("hidden");
+    };
+
+    window.selectColor = (hex) => {
+      document.getElementById("themeColor").value = hex;
+      document.querySelectorAll("#colorPicker button").forEach(btn => {
+        if (btn.dataset.color === hex) {
+          btn.classList.add("ring-2", "ring-offset-2", "ring-slate-800");
+        } else {
+          btn.classList.remove("ring-2", "ring-offset-2", "ring-slate-800");
+        }
+      });
+    };
+
+    window.submitTheme = (e) => {
+      e.preventDefault();
+      const mKey = getMonthKey(currentDate);
+      const editId = document.getElementById("editThemeId").value;
+      const name = document.getElementById("themeName").value.trim();
+      const limit = parseFloat(document.getElementById("themeLimit").value) || 0;
+      const color = document.getElementById("themeColor").value;
+
+      const id = editId || "tema_" + Date.now();
+      appData.budgets[mKey][id] = { name, limit, color };
+      saveData();
+      closeThemeModal();
+    };
+
+    window.deleteCurrentTheme = () => {
+      const mKey = getMonthKey(currentDate);
+      const editId = document.getElementById("editThemeId").value;
+      if (editId && confirm("Excluir este tema neste mês?")) {
+        delete appData.budgets[mKey][editId];
+        saveData();
+        closeThemeModal();
+      }
+    };
+
+    initApp();
+  </script>
+</body>
+</html>
