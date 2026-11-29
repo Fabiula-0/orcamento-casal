@@ -48,7 +48,7 @@
 
         <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200">
           <p class="font-semibold text-slate-800 mb-1">2. Link da Planilha Google (Sincronização)</p>
-          <p class="text-xs text-slate-500 mb-2">URL já vinculada automaticamente à sua planilha:</p>
+          <p class="text-xs text-slate-500 mb-2">URL vinculada à sua planilha:</p>
           <input id="cfgScriptUrl" type="url" value="https://script.google.com/macros/s/AKfycbxPxccyWH98X9qlNNb4fPYEj0I84itJ1aBXG9ZYdRQRahhPWg_FgYsvlMPgPt-q7GOj/exec" class="w-full p-2.5 rounded-lg border border-slate-300 text-xs font-mono bg-white focus:ring-2 focus:ring-indigo-500 outline-none" />
         </div>
 
@@ -307,7 +307,7 @@
     };
 
     function getConfig() {
-      const raw = localStorage.getItem("casal_budget_cfg_v5") || localStorage.getItem("casal_budget_cfg_v4") || localStorage.getItem("casal_budget_cfg_v3");
+      const raw = localStorage.getItem("casal_budget_cfg_v6") || localStorage.getItem("casal_budget_cfg_v5") || localStorage.getItem("casal_budget_cfg_v4");
       if (raw) {
         const parsed = JSON.parse(raw);
         parsed.scriptUrl = (parsed.scriptUrl && parsed.scriptUrl.trim()) ? parsed.scriptUrl.trim() : DEFAULT_SCRIPT_URL;
@@ -323,7 +323,7 @@
       const scriptUrl = document.getElementById("cfgScriptUrl").value.trim() || DEFAULT_SCRIPT_URL;
 
       const cfg = { user1, user2, activeUser, scriptUrl };
-      localStorage.setItem("casal_budget_cfg_v5", JSON.stringify(cfg));
+      localStorage.setItem("casal_budget_cfg_v6", JSON.stringify(cfg));
       document.getElementById("setupModal").classList.add("hidden");
       initApp();
     }
@@ -350,7 +350,7 @@
       const cfg = getConfig();
       if (!cfg) return;
       cfg.activeUser = cfg.activeUser === "user1" ? "user2" : "user1";
-      localStorage.setItem("casal_budget_cfg_v5", JSON.stringify(cfg));
+      localStorage.setItem("casal_budget_cfg_v6", JSON.stringify(cfg));
       updateUserHeader();
     }
 
@@ -367,44 +367,10 @@
       el.className = `block text-[11px] font-medium min-h-[16px] ${isError ? "text-amber-300" : "text-emerald-200"}`;
     }
 
-    // LEITURA VIA JSONP (SEM BLOQUEIO DE REDIRECIONAMENTO DO GOOGLE)
-    function callAppsScriptRead(baseUrl) {
-      return new Promise((resolve, reject) => {
-        const cbName = "cb_" + Date.now() + "_" + Math.floor(Math.random() * 10000);
-        const sep = baseUrl.includes("?") ? "&" : "?";
-        const fullUrl = `${baseUrl}${sep}action=read&callback=${cbName}`;
-
-        const script = document.createElement("script");
-        const timer = setTimeout(() => {
-          cleanup();
-          reject(new Error("Tempo esgotado"));
-        }, 12000);
-
-        function cleanup() {
-          clearTimeout(timer);
-          delete window[cbName];
-          if (script.parentNode) script.parentNode.removeChild(script);
-        }
-
-        window[cbName] = (data) => {
-          cleanup();
-          resolve(data);
-        };
-
-        script.onerror = () => {
-          cleanup();
-          reject(new Error("Erro ao carregar script"));
-        };
-
-        script.src = fullUrl;
-        document.body.appendChild(script);
-      });
-    }
-
-    // GRAVAÇÃO VIA POST (SEM LIMITE DE TAMANHO DE URL)
+    // GRAVAÇÃO VIA POST (SEM PREFLIGHT CORS)
     async function saveData() {
       appData.updatedAt = Date.now();
-      localStorage.setItem("casal_budget_data_v5", JSON.stringify(appData));
+      localStorage.setItem("casal_budget_data_v6", JSON.stringify(appData));
       render();
 
       const cfg = getConfig();
@@ -416,23 +382,24 @@
         await fetch(targetUrl, {
           method: "POST",
           mode: "no-cors",
-          headers: { "Content-Type": "text/plain" },
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
           body: JSON.stringify(appData)
         });
         setStatus("Salvo na nuvem ✓");
         setTimeout(() => setStatus(""), 2500);
       } catch (err) {
         console.error("Erro ao salvar:", err);
-        setStatus("Erro ao salvar na planilha!", true);
+        setStatus("Erro ao salvar: " + err.message, true);
       } finally {
         isSaving = false;
       }
     }
 
+    // LEITURA DIRETA VIA FETCH GET
     async function syncFromCloud(showFeedback = false) {
       if (isSaving) return;
 
-      const localRaw = localStorage.getItem("casal_budget_data_v5") || localStorage.getItem("casal_budget_data_v4");
+      const localRaw = localStorage.getItem("casal_budget_data_v6") || localStorage.getItem("casal_budget_data_v5");
       if (localRaw && (!appData.budgets || Object.keys(appData.budgets).length === 0)) {
         appData = JSON.parse(localRaw);
       }
@@ -442,7 +409,18 @@
 
       if (showFeedback) setStatus("Buscando dados...");
       try {
-        const cloudData = await callAppsScriptRead(targetUrl);
+        const res = await fetch(targetUrl, {
+          method: "GET",
+          redirect: "follow"
+        });
+
+        const rawText = await res.text();
+        let cloudData = {};
+        try {
+          cloudData = JSON.parse(rawText);
+        } catch (parseErr) {
+          throw new Error("Resposta inválida (verifique permissão Pública no Apps Script)");
+        }
 
         const cloudHasBudgets = cloudData && cloudData.budgets && Object.keys(cloudData.budgets).length > 0;
         const localHasBudgets = appData && appData.budgets && Object.keys(appData.budgets).length > 0;
@@ -454,7 +432,7 @@
               budgets: cloudData.budgets || {},
               expenses: cloudData.expenses || {}
             };
-            localStorage.setItem("casal_budget_data_v5", JSON.stringify(appData));
+            localStorage.setItem("casal_budget_data_v6", JSON.stringify(appData));
           } else {
             await saveData();
           }
@@ -474,7 +452,7 @@
         console.error("Erro ao sincronizar:", err);
         ensureMonthThemes(getMonthKey(currentDate), false);
         render();
-        if (showFeedback) setStatus("Falha na conexão com a planilha", true);
+        if (showFeedback) setStatus("Falha: " + err.message, true);
       }
     }
 
