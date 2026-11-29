@@ -3,53 +3,58 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Controle Mensal Compartilhado</title>
+  <title>Controle Mensal e Semanal Compartilhado</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class'
+    }
+  </script>
   <script src="https://unpkg.com/lucide@latest"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
-    body { font-family: 'Inter', sans-serif; background-color: #f8fafc; -webkit-tap-highlight-color: transparent; }
+    body { font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
   </style>
 </head>
-<body class="text-slate-800 pb-24">
+<body class="bg-slate-50 dark:bg-black text-slate-800 dark:text-zinc-100 pb-24 transition-colors duration-200">
 
   <!-- TELA DE CONFIGURAÇÃO INICIAL -->
-  <div id="setupModal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+  <div id="setupModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-zinc-900 dark:border dark:border-zinc-800 rounded-2xl max-w-md w-full p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between mb-4">
-        <h2 class="text-xl font-bold text-slate-900 flex items-center gap-2">
-          <i data-lucide="settings" class="w-5 h-5 text-indigo-600"></i> Configuração
+        <h2 class="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+          <i data-lucide="settings" class="w-5 h-5 text-indigo-600 dark:text-indigo-400"></i> Configuração
         </h2>
-        <button id="closeSetupBtn" onclick="closeSetup()" class="text-slate-400 hover:text-slate-600 hidden">
+        <button id="closeSetupBtn" onclick="closeSetup()" class="text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 hidden">
           <i data-lucide="x" class="w-6 h-6"></i>
         </button>
       </div>
 
       <div class="space-y-4 text-sm">
-        <div class="bg-indigo-50 p-3.5 rounded-xl text-indigo-900">
+        <div class="bg-indigo-50 dark:bg-zinc-800/80 p-3.5 rounded-xl text-indigo-900 dark:text-zinc-100">
           <p class="font-semibold mb-1">1. Identificação do Casal</p>
-          <p class="text-xs text-indigo-700 mb-3">Defina os nomes e escolha quem está usando este celular:</p>
+          <p class="text-xs text-indigo-700 dark:text-zinc-400 mb-3">Defina os nomes e escolha quem está usando este celular:</p>
           <div class="grid grid-cols-2 gap-2 mb-3">
             <div>
               <label class="block text-xs font-medium mb-1">Nome Pessoa 1</label>
-              <input id="cfgUser1" type="text" value="Fabíula" class="w-full px-3 py-2 rounded-lg border border-indigo-200 bg-white font-medium" />
+              <input id="cfgUser1" type="text" value="Fabíula" class="w-full px-3 py-2 rounded-lg border border-indigo-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 font-medium" />
             </div>
             <div>
               <label class="block text-xs font-medium mb-1">Nome Pessoa 2</label>
-              <input id="cfgUser2" type="text" value="Samuel" class="w-full px-3 py-2 rounded-lg border border-indigo-200 bg-white font-medium" />
+              <input id="cfgUser2" type="text" value="Samuel" class="w-full px-3 py-2 rounded-lg border border-indigo-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 font-medium" />
             </div>
           </div>
           <label class="block text-xs font-medium mb-1">Quem está acessando neste aparelho?</label>
-          <select id="cfgActiveUser" class="w-full px-3 py-2 rounded-lg border border-indigo-200 bg-white font-semibold text-indigo-900">
+          <select id="cfgActiveUser" class="w-full px-3 py-2 rounded-lg border border-indigo-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 font-semibold text-indigo-900 dark:text-white">
             <option value="user1">Pessoa 1</option>
             <option value="user2">Pessoa 2</option>
           </select>
         </div>
 
-        <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200">
-          <p class="font-semibold text-slate-800 mb-1">2. Link da Planilha Google (Sincronização)</p>
-          <p class="text-xs text-slate-500 mb-2">URL vinculada à sua planilha:</p>
-          <input id="cfgScriptUrl" type="url" value="https://script.google.com/macros/s/AKfycbxPxccyWH98X9qlNNb4fPYEj0I84itJ1aBXG9ZYdRQRahhPWg_FgYsvlMPgPt-q7GOj/exec" class="w-full p-2.5 rounded-lg border border-slate-300 text-xs font-mono bg-white focus:ring-2 focus:ring-indigo-500 outline-none" />
+        <div class="bg-slate-50 dark:bg-zinc-800/50 p-3.5 rounded-xl border border-slate-200 dark:border-zinc-800">
+          <p class="font-semibold text-slate-800 dark:text-zinc-200 mb-1">2. Link da Planilha Google (Sincronização)</p>
+          <p class="text-xs text-slate-500 dark:text-zinc-400 mb-2">URL vinculada à sua planilha:</p>
+          <input id="cfgScriptUrl" type="url" value="https://script.google.com/macros/s/AKfycbxPxccyWH98X9qlNNb4fPYEj0I84itJ1aBXG9ZYdRQRahhPWg_FgYsvlMPgPt-q7GOj/exec" class="w-full p-2.5 rounded-lg border border-slate-300 dark:border-zinc-700 text-xs font-mono bg-white dark:bg-zinc-900 focus:ring-2 focus:ring-indigo-500 outline-none" />
         </div>
 
         <button onclick="saveConfig()" class="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl shadow-md transition">
@@ -60,41 +65,44 @@
   </div>
 
   <!-- CABEÇALHO SUPERIOR -->
-  <header class="bg-gradient-to-br from-indigo-700 via-indigo-600 to-violet-700 text-white pt-5 pb-16 px-4 rounded-b-3xl shadow-lg">
+  <header class="bg-gradient-to-br from-indigo-700 via-indigo-600 to-violet-700 dark:from-zinc-900 dark:via-zinc-900 dark:to-black dark:border-b dark:border-zinc-800 text-white pt-5 pb-16 px-4 rounded-b-3xl shadow-lg">
     <div class="max-w-3xl mx-auto">
       <div class="flex items-center justify-between mb-4">
         <div class="flex items-center gap-2">
-          <div class="bg-white/20 p-2 rounded-xl backdrop-blur-sm">
-            <i data-lucide="wallet" class="w-5 h-5"></i>
+          <div class="bg-white/20 dark:bg-zinc-800 p-2 rounded-xl backdrop-blur-sm">
+            <i data-lucide="wallet" class="w-5 h-5 text-white dark:text-indigo-400"></i>
           </div>
           <div>
             <h1 class="font-bold text-base leading-tight">Orçamento do Casal</h1>
-            <button onclick="switchUserQuick()" class="text-xs text-indigo-100 flex items-center gap-1 hover:underline">
+            <button onclick="switchUserQuick()" class="text-xs text-indigo-100 dark:text-zinc-400 flex items-center gap-1 hover:underline">
               <span class="w-2 h-2 rounded-full bg-emerald-400 inline-block"></span>
-              Usando como: <strong id="headerUserName">Fabíula</strong> (trocar)
+              Usando como: <strong id="headerUserName" class="text-white">Fabíula</strong> (trocar)
             </button>
           </div>
         </div>
         <div class="flex items-center gap-1.5">
-          <button onclick="syncFromCloud(true)" id="syncBtn" class="p-2 bg-white/15 hover:bg-white/25 rounded-xl transition flex items-center gap-1 text-xs font-medium" title="Atualizar dados">
+          <button onclick="toggleDarkMode()" id="themeToggleBtn" class="p-2 bg-white/15 dark:bg-zinc-800 hover:bg-white/25 dark:hover:bg-zinc-700 rounded-xl transition" title="Alternar Fundo Preto/Claro">
+            <i data-lucide="moon" class="w-4 h-4"></i>
+          </button>
+          <button onclick="syncFromCloud(true)" id="syncBtn" class="p-2 bg-white/15 dark:bg-zinc-800 hover:bg-white/25 dark:hover:bg-zinc-700 rounded-xl transition flex items-center gap-1 text-xs font-medium" title="Atualizar dados">
             <i data-lucide="refresh-cw" class="w-4 h-4"></i>
           </button>
-          <button onclick="openSetup()" class="p-2 bg-white/15 hover:bg-white/25 rounded-xl transition" title="Configurações">
+          <button onclick="openSetup()" class="p-2 bg-white/15 dark:bg-zinc-800 hover:bg-white/25 dark:hover:bg-zinc-700 rounded-xl transition" title="Configurações">
             <i data-lucide="settings" class="w-5 h-5"></i>
           </button>
         </div>
       </div>
 
       <!-- SELETOR DE MÊS -->
-      <div class="flex items-center justify-between bg-white/15 backdrop-blur-md rounded-2xl p-2 mb-4">
-        <button onclick="changeMonth(-1)" class="p-2 hover:bg-white/20 rounded-xl transition">
+      <div class="flex items-center justify-between bg-white/15 dark:bg-zinc-900 dark:border dark:border-zinc-800 backdrop-blur-md rounded-2xl p-2 mb-4">
+        <button onclick="changeMonth(-1)" class="p-2 hover:bg-white/20 dark:hover:bg-zinc-800 rounded-xl transition">
           <i data-lucide="chevron-left" class="w-5 h-5"></i>
         </button>
         <div class="text-center">
           <span id="currentMonthLabel" class="font-bold text-lg capitalize tracking-wide">Novembro 2026</span>
           <span id="syncStatusText" class="block text-[11px] font-medium text-emerald-200 min-h-[16px]"></span>
         </div>
-        <button onclick="changeMonth(1)" class="p-2 hover:bg-white/20 rounded-xl transition">
+        <button onclick="changeMonth(1)" class="p-2 hover:bg-white/20 dark:hover:bg-zinc-800 rounded-xl transition">
           <i data-lucide="chevron-right" class="w-5 h-5"></i>
         </button>
       </div>
@@ -105,34 +113,34 @@
   <main class="max-w-3xl mx-auto px-4 -mt-12 space-y-5">
 
     <!-- CARD RESUMO GERAL -->
-    <section class="bg-white rounded-2xl p-5 shadow-md border border-slate-100">
+    <section class="bg-white dark:bg-zinc-900 rounded-2xl p-5 shadow-md border border-slate-100 dark:border-zinc-800">
       <div class="flex justify-between items-start mb-3">
         <div>
-          <p class="text-xs font-medium text-slate-400 uppercase tracking-wider">Saldo Livre Total</p>
-          <p id="totalRemaining" class="text-3xl font-bold text-slate-900 mt-0.5">R$ 0,00</p>
+          <p class="text-xs font-medium text-slate-400 dark:text-zinc-400 uppercase tracking-wider">Saldo Livre Total do Mês</p>
+          <p id="totalRemaining" class="text-3xl font-bold text-slate-900 dark:text-white mt-0.5">R$ 0,00</p>
         </div>
-        <button onclick="copyPreviousMonthBudgets()" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition">
+        <button onclick="copyPreviousMonthBudgets()" class="text-xs bg-slate-100 dark:bg-zinc-800 hover:bg-slate-200 dark:hover:bg-zinc-700 text-slate-700 dark:text-zinc-200 font-medium px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition">
           <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copiar mês anterior
         </button>
       </div>
-      <div class="grid grid-cols-2 gap-3 pt-3 border-t border-slate-100 text-sm">
+      <div class="grid grid-cols-2 gap-3 pt-3 border-t border-slate-100 dark:border-zinc-800 text-sm">
         <div>
-          <span class="text-xs text-slate-400 block">Orçamento Definido</span>
-          <span id="totalBudget" class="font-semibold text-slate-700">R$ 0,00</span>
+          <span class="text-xs text-slate-400 dark:text-zinc-400 block">Orçamento Definido</span>
+          <span id="totalBudget" class="font-semibold text-slate-700 dark:text-zinc-200">R$ 0,00</span>
         </div>
         <div class="text-right">
-          <span class="text-xs text-slate-400 block">Total Gasto no Mês</span>
-          <span id="totalSpent" class="font-semibold text-rose-600">R$ 0,00</span>
+          <span class="text-xs text-slate-400 dark:text-zinc-400 block">Total Gasto no Mês</span>
+          <span id="totalSpent" class="font-semibold text-rose-600 dark:text-rose-400">R$ 0,00</span>
         </div>
       </div>
     </section>
 
     <!-- ABAS DE NAVEGAÇÃO -->
-    <div class="flex bg-slate-200/70 p-1 rounded-xl">
-      <button id="tabThemesBtn" onclick="switchTab('themes')" class="flex-1 py-2 text-sm font-semibold rounded-lg bg-white text-indigo-700 shadow-sm transition">
+    <div class="flex bg-slate-200/70 dark:bg-zinc-900 dark:border dark:border-zinc-800 p-1 rounded-xl">
+      <button id="tabThemesBtn" onclick="switchTab('themes')" class="flex-1 py-2 text-sm font-semibold rounded-lg bg-white dark:bg-zinc-800 text-indigo-700 dark:text-white shadow-sm transition">
         Temas e Saldos
       </button>
-      <button id="tabHistoryBtn" onclick="switchTab('history')" class="flex-1 py-2 text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition">
+      <button id="tabHistoryBtn" onclick="switchTab('history')" class="flex-1 py-2 text-sm font-semibold rounded-lg text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white transition">
         Extrato do Mês
       </button>
     </div>
@@ -140,7 +148,7 @@
     <!-- SEÇÃO 1: CARDS POR TEMA -->
     <section id="themesView" class="space-y-3">
       <div class="flex items-center justify-between">
-        <h2 class="font-bold text-slate-800 text-base">Saldos por Tema</h2>
+        <h2 class="font-bold text-slate-800 dark:text-zinc-100 text-base">Saldos por Tema</h2>
         <button onclick="openThemeModal()" class="text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-2 rounded-xl flex items-center gap-1 shadow-sm transition">
           <i data-lucide="plus" class="w-4 h-4"></i> Novo Tema
         </button>
@@ -151,8 +159,8 @@
     <!-- SEÇÃO 2: EXTRATO COMPLETO -->
     <section id="historyView" class="hidden space-y-3">
       <div class="flex items-center justify-between">
-        <h2 class="font-bold text-slate-800 text-base" id="historyTitle">Todos os Lançamentos</h2>
-        <button id="clearFilterBtn" onclick="filterHistoryByTheme(null)" class="hidden text-xs text-indigo-600 font-semibold hover:underline">
+        <h2 class="font-bold text-slate-800 dark:text-zinc-100 text-base" id="historyTitle">Todos os Lançamentos</h2>
+        <button id="clearFilterBtn" onclick="filterHistoryByTheme(null)" class="hidden text-xs text-indigo-600 dark:text-indigo-400 font-semibold hover:underline">
           Ver todos os temas
         </button>
       </div>
@@ -162,66 +170,66 @@
   </main>
 
   <!-- MODAL: LANÇAR GASTO -->
-  <div id="expenseModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-40 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-white rounded-t-3xl sm:rounded-2xl max-w-md w-full p-6 shadow-2xl max-h-[92vh] overflow-y-auto">
+  <div id="expenseModal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-40 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white dark:bg-zinc-900 dark:border dark:border-zinc-800 rounded-t-3xl sm:rounded-2xl max-w-md w-full p-6 shadow-2xl max-h-[92vh] overflow-y-auto">
       <div class="flex items-center justify-between mb-4">
-        <h3 class="text-lg font-bold text-slate-900">Lançar Gasto</h3>
-        <button onclick="closeExpenseModal()" class="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg">
+        <h3 class="text-lg font-bold text-slate-900 dark:text-white">Lançar Gasto</h3>
+        <button onclick="closeExpenseModal()" class="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 rounded-lg">
           <i data-lucide="x" class="w-6 h-6"></i>
         </button>
       </div>
 
       <form onsubmit="submitExpense(event)" class="space-y-4">
         <div>
-          <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Tema</label>
-          <select id="expTheme" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 font-semibold text-slate-800 outline-none focus:border-indigo-500"></select>
+          <label class="block text-xs font-semibold text-slate-500 dark:text-zinc-400 uppercase mb-1">Tema</label>
+          <select id="expTheme" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-800 font-semibold text-slate-800 dark:text-white outline-none focus:border-indigo-500"></select>
         </div>
 
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Valor (R$)</label>
-            <input id="expAmount" type="number" step="0.01" min="0.01" required placeholder="0,00" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-lg font-bold text-slate-900 outline-none focus:border-indigo-500" />
+            <label class="block text-xs font-semibold text-slate-500 dark:text-zinc-400 uppercase mb-1">Valor (R$)</label>
+            <input id="expAmount" type="number" step="0.01" min="0.01" required placeholder="0,00" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 dark:bg-zinc-800 text-lg font-bold text-slate-900 dark:text-white outline-none focus:border-indigo-500" />
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Data</label>
-            <input id="expDate" type="date" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-medium text-slate-800 outline-none focus:border-indigo-500" />
+            <label class="block text-xs font-semibold text-slate-500 dark:text-zinc-400 uppercase mb-1">Data</label>
+            <input id="expDate" type="date" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 dark:bg-zinc-800 text-sm font-medium text-slate-800 dark:text-white outline-none focus:border-indigo-500" />
           </div>
         </div>
 
         <div>
-          <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Descrição</label>
-          <input id="expDesc" type="text" required placeholder="Ex: Compra semanal, Padaria, Internet..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-indigo-500" />
+          <label class="block text-xs font-semibold text-slate-500 dark:text-zinc-400 uppercase mb-1">Descrição</label>
+          <input id="expDesc" type="text" required placeholder="Ex: Compra semanal, Padaria, Internet..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 dark:bg-zinc-800 text-sm text-slate-900 dark:text-white outline-none focus:border-indigo-500" />
         </div>
 
         <div>
-          <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Quem gastou?</label>
-          <select id="expUser" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-medium outline-none focus:border-indigo-500"></select>
+          <label class="block text-xs font-semibold text-slate-500 dark:text-zinc-400 uppercase mb-1">Quem gastou?</label>
+          <select id="expUser" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-sm font-medium text-slate-900 dark:text-white outline-none focus:border-indigo-500"></select>
         </div>
 
-        <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-3">
-          <label class="block text-xs font-semibold text-slate-600 uppercase">Tipo de Lançamento</label>
+        <div class="bg-slate-50 dark:bg-zinc-800/60 p-3.5 rounded-xl border border-slate-200 dark:border-zinc-700 space-y-3">
+          <label class="block text-xs font-semibold text-slate-600 dark:text-zinc-300 uppercase">Tipo de Lançamento</label>
           <div class="grid grid-cols-3 gap-2">
             <button type="button" onclick="setExpenseType('single')" id="typeSingleBtn" class="py-2 px-2 text-xs font-semibold rounded-lg border bg-indigo-600 text-white border-indigo-600 transition">
               À vista
             </button>
-            <button type="button" onclick="setExpenseType('installment')" id="typeInstallmentBtn" class="py-2 px-2 text-xs font-semibold rounded-lg border bg-white text-slate-600 border-slate-200 transition">
+            <button type="button" onclick="setExpenseType('installment')" id="typeInstallmentBtn" class="py-2 px-2 text-xs font-semibold rounded-lg border bg-white dark:bg-zinc-800 text-slate-600 dark:text-zinc-300 border-slate-200 dark:border-zinc-700 transition">
               Parcelado
             </button>
-            <button type="button" onclick="setExpenseType('recurring')" id="typeRecurringBtn" class="py-2 px-2 text-xs font-semibold rounded-lg border bg-white text-slate-600 border-slate-200 transition">
+            <button type="button" onclick="setExpenseType('recurring')" id="typeRecurringBtn" class="py-2 px-2 text-xs font-semibold rounded-lg border bg-white dark:bg-zinc-800 text-slate-600 dark:text-zinc-300 border-slate-200 dark:border-zinc-700 transition">
               Fixo Mensal
             </button>
           </div>
           <input type="hidden" id="expType" value="single" />
 
-          <div id="installmentOptions" class="hidden pt-2 border-t border-slate-200 space-y-2.5">
+          <div id="installmentOptions" class="hidden pt-2 border-t border-slate-200 dark:border-zinc-700 space-y-2.5">
             <div class="grid grid-cols-2 gap-2">
               <div>
-                <label class="block text-xs text-slate-500 mb-1">Nº de Parcelas</label>
-                <input id="expInstallments" type="number" min="2" max="48" value="2" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm font-semibold" />
+                <label class="block text-xs text-slate-500 dark:text-zinc-400 mb-1">Nº de Parcelas</label>
+                <input id="expInstallments" type="number" min="2" max="48" value="2" class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-sm font-semibold dark:text-white" />
               </div>
               <div>
-                <label class="block text-xs text-slate-500 mb-1">O valor digitado é:</label>
-                <select id="expInstallmentMode" class="w-full px-2 py-2 rounded-lg border border-slate-300 bg-white text-xs font-semibold">
+                <label class="block text-xs text-slate-500 dark:text-zinc-400 mb-1">O valor digitado é:</label>
+                <select id="expInstallmentMode" class="w-full px-2 py-2 rounded-lg border border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-xs font-semibold dark:text-white">
                   <option value="total">Valor Total</option>
                   <option value="parcel">Valor da Parcela</option>
                 </select>
@@ -229,8 +237,8 @@
             </div>
           </div>
 
-          <div id="recurringOptions" class="hidden pt-2 border-t border-slate-200">
-            <p class="text-xs text-indigo-700 bg-indigo-50 p-2 rounded-lg">
+          <div id="recurringOptions" class="hidden pt-2 border-t border-slate-200 dark:border-zinc-700">
+            <p class="text-xs text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/60 p-2 rounded-lg">
               Este valor será lançado automaticamente neste mês e nos próximos 11 meses como custo fixo.
             </p>
           </div>
@@ -244,40 +252,56 @@
   </div>
 
   <!-- MODAL: CRIAR / EDITAR TEMA -->
-  <div id="themeModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-40 hidden flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl">
+  <div id="themeModal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-40 hidden flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-zinc-900 dark:border dark:border-zinc-800 rounded-2xl max-w-sm w-full p-6 shadow-2xl max-h-[92vh] overflow-y-auto">
       <div class="flex items-center justify-between mb-4">
-        <h3 id="themeModalTitle" class="text-lg font-bold text-slate-900">Novo Tema</h3>
-        <button onclick="closeThemeModal()" class="text-slate-400 hover:text-slate-600">
+        <h3 id="themeModalTitle" class="text-lg font-bold text-slate-900 dark:text-white">Novo Tema</h3>
+        <button onclick="closeThemeModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200">
           <i data-lucide="x" class="w-6 h-6"></i>
         </button>
       </div>
       <form onsubmit="submitTheme(event)" class="space-y-4">
         <input type="hidden" id="editThemeId" />
         <div>
-          <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Nome do Tema</label>
-          <input id="themeName" type="text" required placeholder="Ex: Mercado, Lazer, Casa..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold outline-none focus:border-indigo-500" />
+          <label class="block text-xs font-semibold text-slate-500 dark:text-zinc-400 uppercase mb-1">Nome do Tema</label>
+          <input id="themeName" type="text" required placeholder="Ex: Mercado, Lazer, Casa..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 dark:bg-zinc-800 text-sm font-semibold dark:text-white outline-none focus:border-indigo-500" />
         </div>
         <div>
-          <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Orçamento Mensal (R$)</label>
-          <input id="themeLimit" type="number" step="0.01" min="0" required placeholder="1750,00" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-lg font-bold outline-none focus:border-indigo-500" />
+          <label class="block text-xs font-semibold text-slate-500 dark:text-zinc-400 uppercase mb-1">Orçamento Mensal (R$)</label>
+          <input id="themeLimit" type="number" step="0.01" min="0" required placeholder="1750,00" oninput="updateWeeklyPreview()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 dark:bg-zinc-800 text-lg font-bold dark:text-white outline-none focus:border-indigo-500" />
         </div>
 
-        <!-- ESCOPO DA ALTERAÇÃO (SEMPRE VISÍVEL AO EDITAR OU CRIAR) -->
-        <div id="themeScopeBox" class="bg-indigo-50 p-3.5 rounded-xl border border-indigo-200 space-y-2">
-          <label class="block text-xs font-bold text-indigo-950">Aplicar este orçamento em:</label>
-          <label class="flex items-center gap-2 text-xs font-medium text-slate-800 cursor-pointer">
+        <!-- CONTROLE SEMANAL OPCIONAL -->
+        <div class="bg-slate-50 dark:bg-zinc-800/70 p-3.5 rounded-xl border border-slate-200 dark:border-zinc-700 space-y-2.5">
+          <label class="flex items-center justify-between cursor-pointer">
+            <span class="text-xs font-bold text-slate-800 dark:text-zinc-100 flex items-center gap-1.5">
+              <i data-lucide="calendar-days" class="w-4 h-4 text-indigo-600 dark:text-indigo-400"></i>
+              Acompanhar saldo semanal
+            </span>
+            <input id="themeWeeklyEnabled" type="checkbox" onchange="toggleWeeklyInput()" class="w-4 h-4 accent-indigo-600 rounded" />
+          </label>
+          <div id="weeklyLimitBox" class="hidden pt-2 border-t border-slate-200 dark:border-zinc-700 space-y-1.5">
+            <label class="block text-[11px] font-medium text-slate-500 dark:text-zinc-400">Teto por Semana (R$)</label>
+            <input id="themeWeeklyLimit" type="number" step="0.01" min="0" placeholder="Ex: 437,50" class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-zinc-600 bg-white dark:bg-zinc-900 text-sm font-bold dark:text-white outline-none focus:border-indigo-500" />
+            <p class="text-[10px] text-slate-400 dark:text-zinc-500">Sugerido automaticamente (Orçamento Mensal ÷ 4), mas você pode ajustar.</p>
+          </div>
+        </div>
+
+        <!-- ESCOPO DA ALTERAÇÃO -->
+        <div id="themeScopeBox" class="bg-indigo-50 dark:bg-indigo-950/40 p-3.5 rounded-xl border border-indigo-200 dark:border-indigo-900/60 space-y-2">
+          <label class="block text-xs font-bold text-indigo-950 dark:text-indigo-200">Aplicar este orçamento em:</label>
+          <label class="flex items-center gap-2 text-xs font-medium text-slate-800 dark:text-zinc-200 cursor-pointer">
             <input type="radio" name="themeScope" value="current" checked class="accent-indigo-600 w-4 h-4" />
             <span>Apenas neste mês</span>
           </label>
-          <label class="flex items-center gap-2 text-xs font-medium text-slate-800 cursor-pointer">
+          <label class="flex items-center gap-2 text-xs font-medium text-slate-800 dark:text-zinc-200 cursor-pointer">
             <input type="radio" name="themeScope" value="future" class="accent-indigo-600 w-4 h-4" />
             <span>Este e todos os próximos meses</span>
           </label>
         </div>
 
         <div>
-          <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Cor de Destaque</label>
+          <label class="block text-xs font-semibold text-slate-500 dark:text-zinc-400 uppercase mb-1">Cor de Destaque</label>
           <div class="flex gap-2" id="colorPicker">
             <button type="button" onclick="selectColor('#4f46e5')" class="w-8 h-8 rounded-full bg-indigo-600 ring-2 ring-offset-2 ring-indigo-600" data-color="#4f46e5"></button>
             <button type="button" onclick="selectColor('#059669')" class="w-8 h-8 rounded-full bg-emerald-600" data-color="#059669"></button>
@@ -289,7 +313,7 @@
           <input type="hidden" id="themeColor" value="#4f46e5" />
         </div>
         <div class="flex gap-2 pt-2">
-          <button type="button" id="deleteThemeBtn" onclick="deleteCurrentTheme()" class="hidden px-4 py-3 bg-rose-50 text-rose-600 font-semibold rounded-xl hover:bg-rose-100 transition">
+          <button type="button" id="deleteThemeBtn" onclick="deleteCurrentTheme()" class="hidden px-4 py-3 bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 font-semibold rounded-xl hover:bg-rose-100 transition">
             Excluir
           </button>
           <button type="submit" class="flex-1 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl shadow-md transition">
@@ -305,6 +329,7 @@
 
     let currentDate = new Date();
     let selectedThemeFilter = null;
+    let selectedWeekByTheme = {}; // Guarda qual semana (1..4) está sendo visualizada em cada tema
     let isSaving = false;
     let appData = {
       updatedAt: 0,
@@ -313,15 +338,71 @@
     };
 
     const DEFAULT_THEMES = {
-      mercado: { name: "Mercado", limit: 1750, color: "#059669" },
-      casa: { name: "Casa e Contas", limit: 1200, color: "#4f46e5" },
-      transporte: { name: "Transporte", limit: 600, color: "#0284c7" },
-      lazer: { name: "Lazer e Saídas", limit: 500, color: "#d97706" },
-      saude: { name: "Saúde e Farmácia", limit: 400, color: "#e11d48" }
+      mercado: { name: "Mercado", limit: 1750, weeklyEnabled: true, weeklyLimit: 437.50, color: "#059669" },
+      casa: { name: "Casa e Contas", limit: 1200, weeklyEnabled: false, weeklyLimit: 0, color: "#4f46e5" },
+      transporte: { name: "Transporte", limit: 600, weeklyEnabled: false, weeklyLimit: 0, color: "#0284c7" },
+      lazer: { name: "Lazer e Saídas", limit: 500, weeklyEnabled: true, weeklyLimit: 125, color: "#d97706" },
+      saude: { name: "Saúde e Farmácia", limit: 400, weeklyEnabled: false, weeklyLimit: 0, color: "#e11d48" }
     };
 
+    // MODO ESCURO (FUNDO PRETO)
+    function initThemePreference() {
+      const isDark = localStorage.getItem("casal_budget_dark") === "true";
+      if (isDark) {
+        document.documentElement.classList.add("dark");
+      }
+      updateThemeIcon();
+    }
+
+    function toggleDarkMode() {
+      const html = document.documentElement;
+      html.classList.toggle("dark");
+      localStorage.setItem("casal_budget_dark", html.classList.contains("dark"));
+      updateThemeIcon();
+    }
+
+    function updateThemeIcon() {
+      const btn = document.getElementById("themeToggleBtn");
+      if (!btn) return;
+      const isDark = document.documentElement.classList.contains("dark");
+      btn.innerHTML = isDark ? `<i data-lucide="sun" class="w-4 h-4 text-amber-400"></i>` : `<i data-lucide="moon" class="w-4 h-4"></i>`;
+      lucide.createIcons();
+    }
+
+    // CALCULA QUAL SEMANA DO MÊS (1 A 4) UMA DATA PERTENCE
+    function getWeekOfMonth(dateStr) {
+      const day = parseInt(dateStr.split("-")[2], 10) || 1;
+      if (day <= 7) return 1;
+      if (day <= 14) return 2;
+      if (day <= 21) return 3;
+      return 4;
+    }
+
+    function getCurrentActiveWeek(mKey) {
+      const now = new Date();
+      const nowKey = getMonthKey(now);
+      if (nowKey === mKey) {
+        const d = now.getDate();
+        if (d <= 7) return 1;
+        if (d <= 14) return 2;
+        if (d <= 21) return 3;
+        return 4;
+      }
+      return 1;
+    }
+
+    function changeThemeWeek(themeId, delta) {
+      const mKey = getMonthKey(currentDate);
+      const cur = selectedWeekByTheme[themeId] || getCurrentActiveWeek(mKey);
+      let next = cur + delta;
+      if (next < 1) next = 4;
+      if (next > 4) next = 1;
+      selectedWeekByTheme[themeId] = next;
+      render();
+    }
+
     function getConfig() {
-      const raw = localStorage.getItem("casal_budget_cfg_v8") || localStorage.getItem("casal_budget_cfg_v7") || localStorage.getItem("casal_budget_cfg_v6");
+      const raw = localStorage.getItem("casal_budget_cfg_v9") || localStorage.getItem("casal_budget_cfg_v8") || localStorage.getItem("casal_budget_cfg_v7");
       if (raw) {
         const parsed = JSON.parse(raw);
         parsed.scriptUrl = (parsed.scriptUrl && parsed.scriptUrl.trim()) ? parsed.scriptUrl.trim() : DEFAULT_SCRIPT_URL;
@@ -337,7 +418,7 @@
       const scriptUrl = document.getElementById("cfgScriptUrl").value.trim() || DEFAULT_SCRIPT_URL;
 
       const cfg = { user1, user2, activeUser, scriptUrl };
-      localStorage.setItem("casal_budget_cfg_v8", JSON.stringify(cfg));
+      localStorage.setItem("casal_budget_cfg_v9", JSON.stringify(cfg));
       document.getElementById("setupModal").classList.add("hidden");
       initApp();
     }
@@ -364,7 +445,7 @@
       const cfg = getConfig();
       if (!cfg) return;
       cfg.activeUser = cfg.activeUser === "user1" ? "user2" : "user1";
-      localStorage.setItem("casal_budget_cfg_v8", JSON.stringify(cfg));
+      localStorage.setItem("casal_budget_cfg_v9", JSON.stringify(cfg));
       updateUserHeader();
     }
 
@@ -378,12 +459,12 @@
     function setStatus(text, isError = false) {
       const el = document.getElementById("syncStatusText");
       el.innerText = text;
-      el.className = `block text-[11px] font-medium min-h-[16px] ${isError ? "text-amber-300" : "text-emerald-200"}`;
+      el.className = `block text-[11px] font-medium min-h-[16px] ${isError ? "text-amber-300" : "text-emerald-300"}`;
     }
 
     async function saveData() {
       appData.updatedAt = Date.now();
-      localStorage.setItem("casal_budget_data_v8", JSON.stringify(appData));
+      localStorage.setItem("casal_budget_data_v9", JSON.stringify(appData));
       render();
 
       const cfg = getConfig();
@@ -412,7 +493,7 @@
     async function syncFromCloud(showFeedback = false) {
       if (isSaving) return;
 
-      const localRaw = localStorage.getItem("casal_budget_data_v8") || localStorage.getItem("casal_budget_data_v7");
+      const localRaw = localStorage.getItem("casal_budget_data_v9") || localStorage.getItem("casal_budget_data_v8") || localStorage.getItem("casal_budget_data_v7");
       if (localRaw && (!appData.budgets || Object.keys(appData.budgets).length === 0)) {
         appData = JSON.parse(localRaw);
       }
@@ -447,7 +528,7 @@
               budgets: cloudData.budgets || {},
               expenses: cloudData.expenses || {}
             };
-            localStorage.setItem("casal_budget_data_v8", JSON.stringify(appData));
+            localStorage.setItem("casal_budget_data_v9", JSON.stringify(appData));
           } else {
             await saveData();
           }
@@ -472,6 +553,7 @@
     }
 
     function initApp() {
+      initThemePreference();
       const cfg = getConfig();
       if (!cfg) {
         document.getElementById("cfgScriptUrl").value = DEFAULT_SCRIPT_URL;
@@ -534,6 +616,12 @@
       }
     }
 
+    function getBarColor(pctRemaining) {
+      if (pctRemaining <= 20) return "bg-rose-500";
+      if (pctRemaining <= 50) return "bg-amber-500";
+      return "bg-emerald-500";
+    }
+
     function render() {
       const mKey = getMonthKey(currentDate);
       const monthName = currentDate.toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
@@ -559,37 +647,78 @@
 
         const pctRemaining = limit > 0 ? (remaining / limit) * 100 : 0;
         const pctUsed = limit > 0 ? Math.min(100, Math.max(0, (spent / limit) * 100)) : 100;
+        const barColor = getBarColor(pctRemaining);
 
-        let barColor = "bg-emerald-500";
-        if (pctRemaining <= 20) barColor = "bg-rose-500";
-        else if (pctRemaining <= 50) barColor = "bg-amber-500";
+        // BLOCO SEMANAL (SE ATIVADO NO TEMA)
+        let weeklyHtml = "";
+        if (theme.weeklyEnabled) {
+          const activeWeek = selectedWeekByTheme[tId] || getCurrentActiveWeek(mKey);
+          const weekLimit = Number(theme.weeklyLimit) > 0 ? Number(theme.weeklyLimit) : (limit / 4);
+          const weekExpenses = themeExpenses.filter(e => getWeekOfMonth(e.date) === activeWeek);
+          const weekSpent = weekExpenses.reduce((acc, cur) => acc + Number(cur.amount), 0);
+          const weekRemaining = weekLimit - weekSpent;
+
+          const weekPctRem = weekLimit > 0 ? (weekRemaining / weekLimit) * 100 : 0;
+          const weekPctUsed = weekLimit > 0 ? Math.min(100, Math.max(0, (weekSpent / weekLimit) * 100)) : 100;
+          const weekBarColor = getBarColor(weekPctRem);
+
+          const weekRanges = { 1: "Dias 1–7", 2: "Dias 8–14", 3: "Dias 15–21", 4: "Dias 22–31" };
+
+          weeklyHtml = `
+            <div class="mt-3.5 pt-3 border-t border-slate-100 dark:border-zinc-800 bg-slate-50/80 dark:bg-zinc-950/80 p-2.5 rounded-xl">
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-[11px] font-bold text-indigo-700 dark:text-indigo-400 flex items-center gap-1">
+                  <i data-lucide="calendar-days" class="w-3 h-3"></i> Semana ${activeWeek} <span class="font-normal text-slate-400 dark:text-zinc-500">(${weekRanges[activeWeek]})</span>
+                </span>
+                <div class="flex items-center gap-1">
+                  <button type="button" onclick="changeThemeWeek('${tId}', -1)" class="p-0.5 rounded bg-white dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 text-slate-600 dark:text-zinc-300 hover:bg-slate-100">
+                    <i data-lucide="chevron-left" class="w-3 h-3"></i>
+                  </button>
+                  <button type="button" onclick="changeThemeWeek('${tId}', 1)" class="p-0.5 rounded bg-white dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 text-slate-600 dark:text-zinc-300 hover:bg-slate-100">
+                    <i data-lucide="chevron-right" class="w-3 h-3"></i>
+                  </button>
+                </div>
+              </div>
+              <div class="flex items-baseline justify-between">
+                <span class="text-sm font-bold ${weekRemaining < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-800 dark:text-zinc-100'}">${formatBRL(weekRemaining)} <span class="text-[10px] font-normal text-slate-400">livres</span></span>
+                <span class="text-[10px] text-slate-500 dark:text-zinc-400">${formatBRL(weekSpent)} / ${formatBRL(weekLimit)}</span>
+              </div>
+              <div class="w-full h-1.5 bg-slate-200 dark:bg-zinc-800 rounded-full overflow-hidden mt-1.5">
+                <div class="h-full ${weekBarColor} transition-all duration-300" style="width: ${100 - weekPctUsed}%"></div>
+              </div>
+            </div>
+          `;
+        }
 
         const card = document.createElement("div");
-        card.className = "bg-white rounded-2xl p-4 shadow-sm border border-slate-100 flex flex-col justify-between hover:shadow-md transition";
+        card.className = "bg-white dark:bg-zinc-900 rounded-2xl p-4 shadow-sm border border-slate-100 dark:border-zinc-800 flex flex-col justify-between hover:shadow-md transition";
         card.innerHTML = `
           <div>
             <div class="flex items-center justify-between mb-2">
               <div class="flex items-center gap-2 cursor-pointer" onclick="filterHistoryByTheme('${tId}')">
                 <span class="w-3 h-3 rounded-full" style="background-color: ${theme.color}"></span>
-                <h3 class="font-bold text-slate-800 text-base">${theme.name}</h3>
+                <h3 class="font-bold text-slate-800 dark:text-white text-base">${theme.name}</h3>
+                ${theme.weeklyEnabled ? `<span class="text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-300 font-bold">Semanal</span>` : ""}
               </div>
-              <button onclick="openThemeModal('${tId}')" class="text-slate-400 hover:text-slate-600 p-1" title="Editar tema">
+              <button onclick="openThemeModal('${tId}')" class="text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 p-1" title="Editar tema">
                 <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
               </button>
             </div>
 
             <div class="cursor-pointer" onclick="filterHistoryByTheme('${tId}')">
-              <p class="text-xs text-slate-400">Saldo restante</p>
-              <p class="text-2xl font-bold ${remaining < 0 ? 'text-rose-600' : 'text-slate-900'}">${formatBRL(remaining)}</p>
-              <p class="text-xs text-slate-500 mt-0.5">Gasto ${formatBRL(spent)} de ${formatBRL(limit)}</p>
+              <p class="text-xs text-slate-400 dark:text-zinc-400">Saldo restante no mês</p>
+              <p class="text-2xl font-bold ${remaining < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-900 dark:text-white'}">${formatBRL(remaining)}</p>
+              <p class="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">Gasto ${formatBRL(spent)} de ${formatBRL(limit)}</p>
 
-              <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden mt-3">
+              <div class="w-full h-2.5 bg-slate-100 dark:bg-zinc-800 rounded-full overflow-hidden mt-3">
                 <div class="h-full ${barColor} transition-all duration-300" style="width: ${100 - pctUsed}%"></div>
               </div>
             </div>
+
+            ${weeklyHtml}
           </div>
 
-          <button onclick="openExpenseModal('${tId}')" class="mt-4 w-full py-2.5 bg-slate-50 hover:bg-indigo-50 text-indigo-700 font-semibold text-xs rounded-xl border border-slate-200 hover:border-indigo-200 flex items-center justify-center gap-1.5 transition">
+          <button onclick="openExpenseModal('${tId}')" class="mt-4 w-full py-2.5 bg-slate-50 dark:bg-zinc-800 hover:bg-indigo-50 dark:hover:bg-zinc-700 text-indigo-700 dark:text-indigo-300 font-semibold text-xs rounded-xl border border-slate-200 dark:border-zinc-700 flex items-center justify-center gap-1.5 transition">
             <i data-lucide="plus-circle" class="w-4 h-4"></i> Lançar Gasto
           </button>
         `;
@@ -601,7 +730,7 @@
       document.getElementById("totalSpent").innerText = formatBRL(totalSpent);
       const remEl = document.getElementById("totalRemaining");
       remEl.innerText = formatBRL(totalRemaining);
-      remEl.className = `text-3xl font-bold mt-0.5 ${totalRemaining < 0 ? 'text-rose-600' : 'text-slate-900'}`;
+      remEl.className = `text-3xl font-bold mt-0.5 ${totalRemaining < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-900 dark:text-white'}`;
 
       renderExpensesList(allExpenses, themes);
       lucide.createIcons();
@@ -624,7 +753,7 @@
       filtered.sort((a, b) => new Date(b.date) - new Date(a.date));
 
       if (filtered.length === 0) {
-        listEl.innerHTML = `<div class="bg-white rounded-2xl p-8 text-center text-slate-400 text-sm border border-slate-100">Nenhum gasto lançado neste período.</div>`;
+        listEl.innerHTML = `<div class="bg-white dark:bg-zinc-900 rounded-2xl p-8 text-center text-slate-400 dark:text-zinc-500 text-sm border border-slate-100 dark:border-zinc-800">Nenhum gasto lançado neste período.</div>`;
         return;
       }
 
@@ -633,34 +762,37 @@
       filtered.forEach(exp => {
         const theme = themes[exp.themeId] || { name: "Geral", color: "#64748b" };
         const userName = exp.user === "user1" ? cfg.user1 : cfg.user2;
-        const userBadgeClass = exp.user === "user1" ? "bg-purple-100 text-purple-700" : "bg-sky-100 text-sky-700";
+        const userBadgeClass = exp.user === "user1"
+          ? "bg-purple-100 dark:bg-purple-950 text-purple-700 dark:text-purple-300"
+          : "bg-sky-100 dark:bg-sky-950 text-sky-700 dark:text-sky-300";
         const dateFormatted = exp.date.split("-").reverse().join("/");
+        const weekNum = getWeekOfMonth(exp.date);
 
         let typeTag = "";
         if (exp.type === "installment") {
-          typeTag = `<span class="text-[10px] bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded font-semibold">Parcela ${exp.installmentInfo}</span>`;
+          typeTag = `<span class="text-[10px] bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 px-1.5 py-0.5 rounded font-semibold">Parcela ${exp.installmentInfo}</span>`;
         } else if (exp.type === "recurring") {
-          typeTag = `<span class="text-[10px] bg-indigo-100 text-indigo-800 px-1.5 py-0.5 rounded font-semibold">Fixo Mensal</span>`;
+          typeTag = `<span class="text-[10px] bg-indigo-100 dark:bg-indigo-950 text-indigo-800 dark:text-indigo-300 px-1.5 py-0.5 rounded font-semibold">Fixo Mensal</span>`;
         }
 
         const item = document.createElement("div");
-        item.className = "bg-white p-3.5 rounded-2xl shadow-sm border border-slate-100 flex items-center justify-between gap-3";
+        item.className = "bg-white dark:bg-zinc-900 p-3.5 rounded-2xl shadow-sm border border-slate-100 dark:border-zinc-800 flex items-center justify-between gap-3";
         item.innerHTML = `
           <div class="flex items-start gap-3 min-w-0">
             <span class="w-2.5 h-2.5 rounded-full mt-1.5 shrink-0" style="background-color: ${theme.color}"></span>
             <div class="min-w-0">
-              <p class="font-semibold text-slate-800 text-sm truncate">${exp.desc}</p>
+              <p class="font-semibold text-slate-800 dark:text-zinc-100 text-sm truncate">${exp.desc}</p>
               <div class="flex flex-wrap items-center gap-1.5 mt-1">
-                <span class="text-xs text-slate-400">${dateFormatted}</span>
+                <span class="text-xs text-slate-400 dark:text-zinc-500">${dateFormatted} (Sem ${weekNum})</span>
                 <span class="text-[10px] px-2 py-0.5 rounded-full font-semibold ${userBadgeClass}">${userName}</span>
-                <span class="text-[10px] bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded font-medium">${theme.name}</span>
+                <span class="text-[10px] bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300 px-1.5 py-0.5 rounded font-medium">${theme.name}</span>
                 ${typeTag}
               </div>
             </div>
           </div>
           <div class="flex items-center gap-2 shrink-0">
-            <span class="font-bold text-slate-900 text-sm">${formatBRL(exp.amount)}</span>
-            <button onclick="deleteExpense('${exp.id}')" class="p-1.5 text-slate-300 hover:text-rose-600 transition" title="Excluir">
+            <span class="font-bold text-slate-900 dark:text-white text-sm">${formatBRL(exp.amount)}</span>
+            <button onclick="deleteExpense('${exp.id}')" class="p-1.5 text-slate-300 dark:text-zinc-600 hover:text-rose-600 dark:hover:text-rose-400 transition" title="Excluir">
               <i data-lucide="trash-2" class="w-4 h-4"></i>
             </button>
           </div>
@@ -678,13 +810,13 @@
       if (tab === "themes") {
         themesView.classList.remove("hidden");
         historyView.classList.add("hidden");
-        btnT.className = "flex-1 py-2 text-sm font-semibold rounded-lg bg-white text-indigo-700 shadow-sm transition";
-        btnH.className = "flex-1 py-2 text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition";
+        btnT.className = "flex-1 py-2 text-sm font-semibold rounded-lg bg-white dark:bg-zinc-800 text-indigo-700 dark:text-white shadow-sm transition";
+        btnH.className = "flex-1 py-2 text-sm font-semibold rounded-lg text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white transition";
       } else {
         themesView.classList.add("hidden");
         historyView.classList.remove("hidden");
-        btnH.className = "flex-1 py-2 text-sm font-semibold rounded-lg bg-white text-indigo-700 shadow-sm transition";
-        btnT.className = "flex-1 py-2 text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition";
+        btnH.className = "flex-1 py-2 text-sm font-semibold rounded-lg bg-white dark:bg-zinc-800 text-indigo-700 dark:text-white shadow-sm transition";
+        btnT.className = "flex-1 py-2 text-sm font-semibold rounded-lg text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white transition";
       }
     }
 
@@ -740,7 +872,7 @@
       Object.entries(btns).forEach(([k, btn]) => {
         btn.className = k === type
           ? "py-2 px-2 text-xs font-semibold rounded-lg border bg-indigo-600 text-white border-indigo-600 transition"
-          : "py-2 px-2 text-xs font-semibold rounded-lg border bg-white text-slate-600 border-slate-200 transition";
+          : "py-2 px-2 text-xs font-semibold rounded-lg border bg-white dark:bg-zinc-800 text-slate-600 dark:text-zinc-300 border-slate-200 dark:border-zinc-700 transition";
       });
 
       document.getElementById("installmentOptions").classList.toggle("hidden", type !== "installment");
@@ -840,6 +972,25 @@
       }
     }
 
+    // CONTROLES DO MODAL DE TEMA (COM OPÇÃO SEMANAL)
+    function toggleWeeklyInput() {
+      const enabled = document.getElementById("themeWeeklyEnabled").checked;
+      const box = document.getElementById("weeklyLimitBox");
+      box.classList.toggle("hidden", !enabled);
+      if (enabled && !document.getElementById("themeWeeklyLimit").value) {
+        updateWeeklyPreview();
+      }
+    }
+
+    function updateWeeklyPreview() {
+      const enabled = document.getElementById("themeWeeklyEnabled").checked;
+      if (!enabled) return;
+      const monthly = parseFloat(document.getElementById("themeLimit").value) || 0;
+      if (monthly > 0) {
+        document.getElementById("themeWeeklyLimit").value = (monthly / 4).toFixed(2);
+      }
+    }
+
     function openThemeModal(themeId = null) {
       const mKey = getMonthKey(currentDate);
       document.getElementById("editThemeId").value = themeId || "";
@@ -852,12 +1003,21 @@
         document.getElementById("themeModalTitle").innerText = "Editar Tema";
         document.getElementById("themeName").value = t.name;
         document.getElementById("themeLimit").value = t.limit;
+
+        const wEnabled = Boolean(t.weeklyEnabled);
+        document.getElementById("themeWeeklyEnabled").checked = wEnabled;
+        document.getElementById("weeklyLimitBox").classList.toggle("hidden", !wEnabled);
+        document.getElementById("themeWeeklyLimit").value = t.weeklyLimit || (t.limit ? (t.limit / 4).toFixed(2) : "");
+
         selectColor(t.color);
         document.getElementById("deleteThemeBtn").classList.remove("hidden");
       } else {
         document.getElementById("themeModalTitle").innerText = "Novo Tema";
         document.getElementById("themeName").value = "";
         document.getElementById("themeLimit").value = "";
+        document.getElementById("themeWeeklyEnabled").checked = false;
+        document.getElementById("weeklyLimitBox").classList.add("hidden");
+        document.getElementById("themeWeeklyLimit").value = "";
         selectColor("#4f46e5");
         document.getElementById("deleteThemeBtn").classList.add("hidden");
       }
@@ -872,9 +1032,9 @@
       document.getElementById("themeColor").value = hex;
       document.querySelectorAll("#colorPicker button").forEach(btn => {
         if (btn.dataset.color === hex) {
-          btn.classList.add("ring-2", "ring-offset-2", "ring-slate-800");
+          btn.classList.add("ring-2", "ring-offset-2", "ring-slate-800", "dark:ring-white");
         } else {
-          btn.classList.remove("ring-2", "ring-offset-2", "ring-slate-800");
+          btn.classList.remove("ring-2", "ring-offset-2", "ring-slate-800", "dark:ring-white");
         }
       });
     }
@@ -885,26 +1045,28 @@
       const editId = document.getElementById("editThemeId").value;
       const name = document.getElementById("themeName").value.trim();
       const limit = parseFloat(document.getElementById("themeLimit").value) || 0;
+      const weeklyEnabled = document.getElementById("themeWeeklyEnabled").checked;
+      const weeklyLimit = weeklyEnabled ? (parseFloat(document.getElementById("themeWeeklyLimit").value) || (limit / 4)) : 0;
       const color = document.getElementById("themeColor").value;
 
       const id = editId || "tema_" + Date.now();
-      appData.budgets[mKey][id] = { name, limit, color };
+      const themeObj = { name, limit, weeklyEnabled, weeklyLimit, color };
+      appData.budgets[mKey][id] = themeObj;
 
       const scopeEl = document.querySelector('input[name="themeScope"]:checked');
       const scope = scopeEl ? scopeEl.value : "current";
 
       if (scope === "future") {
-        // Atualiza em todos os meses futuros já existentes e garante nos próximos 12 meses
         Object.keys(appData.budgets).forEach(targetMKey => {
           if (targetMKey > mKey) {
             if (!appData.budgets[targetMKey]) appData.budgets[targetMKey] = {};
-            appData.budgets[targetMKey][id] = { name, limit, color };
+            appData.budgets[targetMKey][id] = { ...themeObj };
           }
         });
         for (let i = 1; i <= 12; i++) {
           const futureKey = addMonthsToKey(mKey, i);
           ensureMonthThemes(futureKey, false);
-          appData.budgets[futureKey][id] = { name, limit, color };
+          appData.budgets[futureKey][id] = { ...themeObj };
         }
       }
 
