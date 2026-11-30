@@ -187,9 +187,15 @@
       </div>
 
       <form onsubmit="submitExpense(event)" class="space-y-4">
-        <div>
-          <label class="block text-xs font-semibold text-slate-500 dark:text-zinc-400 uppercase mb-1">Tema</label>
-          <select id="expTheme" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-800 font-semibold text-slate-800 dark:text-white outline-none focus:border-indigo-500"></select>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 dark:text-zinc-400 uppercase mb-1">Tema</label>
+            <select id="expTheme" required class="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-800 font-semibold text-sm text-slate-800 dark:text-white outline-none focus:border-indigo-500"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-indigo-600 dark:text-indigo-400 uppercase mb-1">Mês de Cobrança</label>
+            <input id="expBillingMonth" type="month" required class="w-full px-3 py-2.5 rounded-xl border border-indigo-200 dark:border-indigo-900/60 bg-indigo-50/60 dark:bg-indigo-950/40 font-semibold text-sm text-indigo-950 dark:text-indigo-200 outline-none focus:border-indigo-500" />
+          </div>
         </div>
 
         <div class="grid grid-cols-2 gap-3">
@@ -198,9 +204,18 @@
             <input id="expAmount" type="number" step="0.01" min="0.01" required placeholder="0,00" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 dark:bg-zinc-800 text-lg font-bold text-slate-900 dark:text-white outline-none focus:border-indigo-500" />
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-500 dark:text-zinc-400 uppercase mb-1">Data</label>
+            <label class="block text-xs font-semibold text-slate-500 dark:text-zinc-400 uppercase mb-1">Data Real da Compra</label>
             <input id="expDate" type="date" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 dark:bg-zinc-800 text-sm font-medium text-slate-800 dark:text-white outline-none focus:border-indigo-500" />
           </div>
+        </div>
+
+        <!-- OPÇÃO CARTÃO DE CRÉDITO -->
+        <div class="bg-slate-50 dark:bg-zinc-800/70 p-3 rounded-xl border border-slate-200 dark:border-zinc-700 flex items-center justify-between">
+          <label for="expIsCreditCard" class="text-xs font-bold text-slate-800 dark:text-zinc-100 flex items-center gap-2 cursor-pointer">
+            <i data-lucide="credit-card" class="w-4 h-4 text-indigo-600 dark:text-indigo-400"></i>
+            Compra no Cartão de Crédito
+          </label>
+          <input id="expIsCreditCard" type="checkbox" class="w-4 h-4 accent-indigo-600 rounded cursor-pointer" />
         </div>
 
         <div>
@@ -246,7 +261,7 @@
 
           <div id="recurringOptions" class="hidden pt-2 border-t border-slate-200 dark:border-zinc-700">
             <p class="text-xs text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/60 p-2 rounded-lg">
-              Este valor será lançado automaticamente neste mês e nos próximos 11 meses como custo fixo.
+              Este valor será lançado automaticamente neste mês de cobrança e nos próximos 11 meses como custo fixo.
             </p>
           </div>
         </div>
@@ -385,6 +400,11 @@
       return 4;
     }
 
+    function getEffectiveExpenseWeek(exp) {
+      if (exp.billingWeek) return Number(exp.billingWeek);
+      return getWeekOfMonth(exp.date);
+    }
+
     function getCurrentActiveWeek(mKey) {
       const now = new Date();
       const nowKey = getMonthKey(now);
@@ -409,7 +429,7 @@
     }
 
     function getConfig() {
-      const raw = localStorage.getItem("casal_budget_cfg_v11") || localStorage.getItem("casal_budget_cfg_v10") || localStorage.getItem("casal_budget_cfg_v9");
+      const raw = localStorage.getItem("casal_budget_cfg_v13") || localStorage.getItem("casal_budget_cfg_v12") || localStorage.getItem("casal_budget_cfg_v11");
       if (raw) {
         const parsed = JSON.parse(raw);
         parsed.scriptUrl = (parsed.scriptUrl && parsed.scriptUrl.trim()) ? parsed.scriptUrl.trim() : DEFAULT_SCRIPT_URL;
@@ -425,7 +445,7 @@
       const scriptUrl = document.getElementById("cfgScriptUrl").value.trim() || DEFAULT_SCRIPT_URL;
 
       const cfg = { user1, user2, activeUser, scriptUrl };
-      localStorage.setItem("casal_budget_cfg_v11", JSON.stringify(cfg));
+      localStorage.setItem("casal_budget_cfg_v13", JSON.stringify(cfg));
       document.getElementById("setupModal").classList.add("hidden");
       initApp();
     }
@@ -452,7 +472,7 @@
       const cfg = getConfig();
       if (!cfg) return;
       cfg.activeUser = cfg.activeUser === "user1" ? "user2" : "user1";
-      localStorage.setItem("casal_budget_cfg_v11", JSON.stringify(cfg));
+      localStorage.setItem("casal_budget_cfg_v13", JSON.stringify(cfg));
       updateUserHeader();
     }
 
@@ -471,7 +491,7 @@
 
     async function saveData() {
       appData.updatedAt = Date.now();
-      localStorage.setItem("casal_budget_data_v11", JSON.stringify(appData));
+      localStorage.setItem("casal_budget_data_v13", JSON.stringify(appData));
       render();
 
       const cfg = getConfig();
@@ -500,7 +520,7 @@
     async function syncFromCloud(showFeedback = false) {
       if (isSaving) return;
 
-      const localRaw = localStorage.getItem("casal_budget_data_v11") || localStorage.getItem("casal_budget_data_v10") || localStorage.getItem("casal_budget_data_v9");
+      const localRaw = localStorage.getItem("casal_budget_data_v13") || localStorage.getItem("casal_budget_data_v12") || localStorage.getItem("casal_budget_data_v11");
       if (localRaw && (!appData.budgets || Object.keys(appData.budgets).length === 0)) {
         appData = JSON.parse(localRaw);
       }
@@ -536,7 +556,7 @@
               budgets: cloudData.budgets || {},
               expenses: cloudData.expenses || {}
             };
-            localStorage.setItem("casal_budget_data_v11", JSON.stringify(appData));
+            localStorage.setItem("casal_budget_data_v13", JSON.stringify(appData));
           } else {
             await saveData();
           }
@@ -644,7 +664,6 @@
       });
     }
 
-    // MOVER TEMA COM CLIQUE (PARA COMPUTADOR E CELULAR)
     function moveTheme(themeId, direction) {
       const mKey = getMonthKey(currentDate);
       const themes = appData.budgets[mKey] || {};
@@ -655,7 +674,6 @@
       const targetIdx = idx + direction;
       if (targetIdx < 0 || targetIdx >= orderedIds.length) return;
 
-      // Troca de posição
       [orderedIds[idx], orderedIds[targetIdx]] = [orderedIds[targetIdx], orderedIds[idx]];
 
       appData.themeOrder = orderedIds;
@@ -732,7 +750,7 @@
         if (theme.weeklyEnabled) {
           const activeWeek = selectedWeekByTheme[tId] || getCurrentActiveWeek(mKey);
           const weekLimit = Number(theme.weeklyLimit) > 0 ? Number(theme.weeklyLimit) : (limit / 4);
-          const weekExpenses = themeExpenses.filter(e => getWeekOfMonth(e.date) === activeWeek);
+          const weekExpenses = themeExpenses.filter(e => getEffectiveExpenseWeek(e) === activeWeek);
           const weekSpent = weekExpenses.reduce((acc, cur) => acc + Number(cur.amount), 0);
           const weekRemaining = weekLimit - weekSpent;
 
@@ -862,7 +880,12 @@
           ? "bg-purple-100 dark:bg-purple-950 text-purple-700 dark:text-purple-300"
           : "bg-sky-100 dark:bg-sky-950 text-sky-700 dark:text-sky-300";
         const dateFormatted = exp.date.split("-").reverse().join("/");
-        const weekNum = getWeekOfMonth(exp.date);
+        const weekNum = getEffectiveExpenseWeek(exp);
+
+        let cardBadge = "";
+        if (exp.isCreditCard) {
+          cardBadge = `<span class="text-[10px] bg-violet-100 dark:bg-violet-950 text-violet-800 dark:text-violet-300 px-1.5 py-0.5 rounded font-semibold">Cartão</span>`;
+        }
 
         let typeTag = "";
         if (exp.type === "installment") {
@@ -879,9 +902,10 @@
             <div class="min-w-0">
               <p class="font-semibold text-slate-800 dark:text-zinc-100 text-sm truncate">${exp.desc}</p>
               <div class="flex flex-wrap items-center gap-1.5 mt-1">
-                <span class="text-xs text-slate-400 dark:text-zinc-500">${dateFormatted} (Sem ${weekNum})</span>
+                <span class="text-xs text-slate-400 dark:text-zinc-500">Compra: ${dateFormatted} (Sem ${weekNum})</span>
                 <span class="text-[10px] px-2 py-0.5 rounded-full font-semibold ${userBadgeClass}">${userName}</span>
                 <span class="text-[10px] bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300 px-1.5 py-0.5 rounded font-medium">${theme.name}</span>
+                ${cardBadge}
                 ${typeTag}
               </div>
             </div>
@@ -943,14 +967,17 @@
         <option value="user2" ${cfg.activeUser === "user2" ? "selected" : ""}>${cfg.user2}</option>
       `;
 
-      const today = new Date();
-      const defaultDate = (today.getFullYear() === currentDate.getFullYear() && today.getMonth() === currentDate.getMonth())
-        ? today.toISOString().split("T")[0]
-        : `${mKey}-01`;
+      // Trava o Mês de Cobrança no mês que você está visualizando agora (ex: Dezembro)
+      document.getElementById("expBillingMonth").value = mKey;
 
-      document.getElementById("expDate").value = defaultDate;
+      // Sugere a data de hoje como Data Real da Compra
+      const today = new Date();
+      const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+
+      document.getElementById("expDate").value = todayStr;
       document.getElementById("expAmount").value = "";
       document.getElementById("expDesc").value = "";
+      document.getElementById("expIsCreditCard").checked = false;
       setExpenseType("single");
       document.getElementById("expenseModal").classList.remove("hidden");
     }
@@ -979,19 +1006,35 @@
     function submitExpense(e) {
       e.preventDefault();
       const themeId = document.getElementById("expTheme").value;
+      const baseMonthKey = document.getElementById("expBillingMonth").value || getMonthKey(currentDate);
       const rawAmount = parseFloat(document.getElementById("expAmount").value);
-      const dateStr = document.getElementById("expDate").value;
+      const dateStr = document.getElementById("expDate").value; // Data real da compra (pode ser do mês passado!)
+      const isCreditCard = document.getElementById("expIsCreditCard").checked;
       const desc = document.getElementById("expDesc").value.trim();
       const user = document.getElementById("expUser").value;
       const type = document.getElementById("expType").value;
 
-      const baseMonthKey = dateStr.slice(0, 7);
+      const purchaseMonthKey = dateStr.slice(0, 7);
+      // Se a data real da compra é de um mês anterior ao mês da fatura escolhida, entra na Semana 1 da fatura
+      const billingWeek = (purchaseMonthKey < baseMonthKey) ? 1 : getWeekOfMonth(dateStr);
+
       const groupId = "grp_" + Date.now();
 
       if (type === "single") {
+        ensureMonthThemes(baseMonthKey, false);
         const id = "exp_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
         appData.expenses[id] = {
-          id, monthKey: baseMonthKey, themeId, amount: rawAmount, desc, date: dateStr, user, type: "single", groupId
+          id,
+          monthKey: baseMonthKey,
+          themeId,
+          amount: rawAmount,
+          desc,
+          date: dateStr,
+          isCreditCard,
+          billingWeek,
+          user,
+          type: "single",
+          groupId
         };
       } else if (type === "installment") {
         const count = parseInt(document.getElementById("expInstallments").value) || 2;
@@ -1003,6 +1046,7 @@
           ensureMonthThemes(targetMonth, false);
           const id = "exp_" + Date.now() + "_" + i + "_" + Math.random().toString(36).slice(2, 5);
           const itemDate = i === 0 ? dateStr : `${targetMonth}-${dateStr.slice(8, 10)}`;
+          const itemWeek = (i === 0) ? billingWeek : getWeekOfMonth(itemDate);
           appData.expenses[id] = {
             id,
             monthKey: targetMonth,
@@ -1010,6 +1054,8 @@
             amount: parcelAmount,
             desc: `${desc} (${i + 1}/${count})`,
             date: itemDate,
+            isCreditCard,
+            billingWeek: itemWeek,
             user,
             type: "installment",
             installmentInfo: `${i + 1}/${count}`,
@@ -1022,6 +1068,7 @@
           ensureMonthThemes(targetMonth, false);
           const id = "exp_" + Date.now() + "_" + i + "_" + Math.random().toString(36).slice(2, 5);
           const itemDate = i === 0 ? dateStr : `${targetMonth}-${dateStr.slice(8, 10)}`;
+          const itemWeek = (i === 0) ? billingWeek : getWeekOfMonth(itemDate);
           appData.expenses[id] = {
             id,
             monthKey: targetMonth,
@@ -1029,6 +1076,8 @@
             amount: rawAmount,
             desc,
             date: itemDate,
+            isCreditCard,
+            billingWeek: itemWeek,
             user,
             type: "recurring",
             groupId
