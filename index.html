@@ -215,19 +215,6 @@
           <select id="expUser" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-sm font-medium text-slate-900 dark:text-white outline-none focus:border-indigo-500"></select>
         </div>
 
-        <!-- ESCOPO DE EDIÇÃO PARA PARCELADOS / FIXOS -->
-        <div id="expenseEditScopeBox" class="hidden bg-indigo-50 dark:bg-indigo-950/40 p-3.5 rounded-xl border border-indigo-200 dark:border-indigo-900/60 space-y-2">
-          <label class="block text-xs font-bold text-indigo-950 dark:text-indigo-200">Este lançamento possui parcelas ou recorrência. Aplicar alteração em:</label>
-          <label class="flex items-center gap-2 text-xs font-medium text-slate-800 dark:text-zinc-200 cursor-pointer">
-            <input type="radio" name="expenseEditScope" value="current" checked class="accent-indigo-600 w-4 h-4" />
-            <span>Apenas neste mês</span>
-          </label>
-          <label class="flex items-center gap-2 text-xs font-medium text-slate-800 dark:text-zinc-200 cursor-pointer">
-            <input type="radio" name="expenseEditScope" value="future" class="accent-indigo-600 w-4 h-4" />
-            <span>Este e todos os próximos meses vinculados</span>
-          </label>
-        </div>
-
         <div id="expenseTypeBox" class="bg-slate-50 dark:bg-zinc-800/60 p-3.5 rounded-xl border border-slate-200 dark:border-zinc-700 space-y-3">
           <label class="block text-xs font-semibold text-slate-600 dark:text-zinc-300 uppercase">Tipo de Lançamento</label>
           <div class="grid grid-cols-3 gap-2">
@@ -264,6 +251,19 @@
               Este valor será lançado automaticamente neste mês e nos próximos 11 meses como custo fixo.
             </p>
           </div>
+        </div>
+
+        <!-- ESCOPO DE EDIÇÃO PARA PARCELADOS / FIXOS -->
+        <div id="expenseEditScopeBox" class="hidden bg-indigo-50 dark:bg-indigo-950/40 p-3.5 rounded-xl border border-indigo-200 dark:border-indigo-900/60 space-y-2">
+          <label class="block text-xs font-bold text-indigo-950 dark:text-indigo-200">Este lançamento possui parcelas ou recorrência. Aplicar alteração em:</label>
+          <label class="flex items-center gap-2 text-xs font-medium text-slate-800 dark:text-zinc-200 cursor-pointer">
+            <input type="radio" name="expenseEditScope" value="current" checked class="accent-indigo-600 w-4 h-4" />
+            <span>Apenas neste mês</span>
+          </label>
+          <label class="flex items-center gap-2 text-xs font-medium text-slate-800 dark:text-zinc-200 cursor-pointer">
+            <input type="radio" name="expenseEditScope" value="future" class="accent-indigo-600 w-4 h-4" />
+            <span>Este e todos os próximos meses vinculados</span>
+          </label>
         </div>
 
         <button type="submit" id="expenseSubmitBtn" class="w-full py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl shadow-md transition">
@@ -354,6 +354,7 @@
     let selectedWeekByTheme = {};
     let sortableInstance = null;
     let isSaving = false;
+    let editingOriginalType = null;
     let appData = {
       updatedAt: 0,
       themeOrder: [],
@@ -962,12 +963,11 @@
       const editIdInput = document.getElementById("editExpenseId");
       const titleEl = document.getElementById("expenseModalTitle");
       const submitBtn = document.getElementById("expenseSubmitBtn");
-      const typeBox = document.getElementById("expenseTypeBox");
-      const editScopeBox = document.getElementById("expenseEditScopeBox");
 
       if (editExpId && appData.expenses[editExpId]) {
         const exp = appData.expenses[editExpId];
         editIdInput.value = editExpId;
+        editingOriginalType = exp.type || "single";
         titleEl.innerText = "Editar Lançamento";
         submitBtn.innerText = "Salvar Alterações";
 
@@ -977,17 +977,22 @@
         document.getElementById("expDesc").value = exp.desc;
         userSelect.value = exp.user;
 
-        typeBox.classList.add("hidden");
-
-        if (exp.type === "installment" || exp.type === "recurring") {
-          editScopeBox.classList.remove("hidden");
-          const defaultRadio = document.querySelector('input[name="expenseEditScope"][value="current"]');
-          if (defaultRadio) defaultRadio.checked = true;
+        if (exp.type === "installment" && exp.installmentInfo) {
+          const parts = exp.installmentInfo.split("/");
+          document.getElementById("expInstallments").value = parseInt(parts[1], 10) || 2;
+          document.getElementById("expInstallmentMode").value = "parcel";
         } else {
-          editScopeBox.classList.add("hidden");
+          document.getElementById("expInstallments").value = 2;
+          document.getElementById("expInstallmentMode").value = "total";
         }
+
+        const defaultRadio = document.querySelector('input[name="expenseEditScope"][value="current"]');
+        if (defaultRadio) defaultRadio.checked = true;
+
+        setExpenseType(editingOriginalType);
       } else {
         editIdInput.value = "";
+        editingOriginalType = null;
         titleEl.innerText = "Lançar Gasto";
         submitBtn.innerText = "Confirmar Lançamento";
 
@@ -999,10 +1004,9 @@
         document.getElementById("expDate").value = defaultDate;
         document.getElementById("expAmount").value = "";
         document.getElementById("expDesc").value = "";
+        document.getElementById("expInstallments").value = 2;
+        document.getElementById("expInstallmentMode").value = "total";
         setExpenseType("single");
-
-        typeBox.classList.remove("hidden");
-        editScopeBox.classList.add("hidden");
       }
 
       document.getElementById("expenseModal").classList.remove("hidden");
@@ -1025,69 +1029,37 @@
           : "py-2 px-2 text-xs font-semibold rounded-lg border bg-white dark:bg-zinc-800 text-slate-600 dark:text-zinc-300 border-slate-200 dark:border-zinc-700 transition";
       });
 
-      document.getElementById("installmentOptions").classList.toggle("hidden", type !== "installment");
-      document.getElementById("recurringOptions").classList.toggle("hidden", type !== "recurring");
+      const isEditing = Boolean(document.getElementById("editExpenseId").value);
+      const isKeepingSameType = isEditing && (type === editingOriginalType);
+
+      // Mostra opções de parcelas ao criar ou ao converter outro tipo para Parcelado
+      document.getElementById("installmentOptions").classList.toggle(
+        "hidden",
+        type !== "installment" || (isEditing && editingOriginalType === "installment")
+      );
+      document.getElementById("recurringOptions").classList.toggle(
+        "hidden",
+        type !== "recurring" || (isEditing && editingOriginalType === "recurring")
+      );
+
+      // Mostra escopo (só este mês / este e próximos) quando está editando um parcelado/fixo mantendo o mesmo tipo
+      const editScopeBox = document.getElementById("expenseEditScopeBox");
+      if (isKeepingSameType && (type === "installment" || type === "recurring")) {
+        editScopeBox.classList.remove("hidden");
+      } else {
+        editScopeBox.classList.add("hidden");
+      }
     }
 
-    function submitExpense(e) {
-      e.preventDefault();
-      const editId = document.getElementById("editExpenseId").value;
-      const themeId = document.getElementById("expTheme").value;
-      const rawAmount = parseFloat(document.getElementById("expAmount").value);
-      const dateStr = document.getElementById("expDate").value;
-      const desc = document.getElementById("expDesc").value.trim();
-      const user = document.getElementById("expUser").value;
-
-      // MODO EDIÇÃO DE LANÇAMENTO EXISTENTE
-      if (editId && appData.expenses[editId]) {
-        const target = appData.expenses[editId];
-        const originalMonthKey = target.monthKey;
-        const newMonthKey = dateStr.slice(0, 7);
-
-        ensureMonthThemes(newMonthKey, false);
-
-        target.themeId = themeId;
-        target.amount = rawAmount;
-        target.date = dateStr;
-        target.monthKey = newMonthKey;
-        target.desc = desc;
-        target.user = user;
-
-        if (target.type === "installment" || target.type === "recurring") {
-          const scopeEl = document.querySelector('input[name="expenseEditScope"]:checked');
-          const scope = scopeEl ? scopeEl.value : "current";
-
-          if (scope === "future" && target.groupId) {
-            const baseDesc = desc.replace(/\s*\(\d+\/\d+\)$/, "").trim();
-            Object.values(appData.expenses).forEach(item => {
-              if (item.id !== target.id && item.groupId === target.groupId && item.monthKey >= originalMonthKey) {
-                item.themeId = themeId;
-                item.amount = rawAmount;
-                item.user = user;
-                if (item.type === "installment" && item.installmentInfo) {
-                  item.desc = `${baseDesc} (${item.installmentInfo})`;
-                } else {
-                  item.desc = desc;
-                }
-              }
-            });
-          }
-        }
-
-        saveData();
-        closeExpenseModal();
-        return;
-      }
-
-      // MODO CRIAÇÃO DE NOVO LANÇAMENTO
-      const type = document.getElementById("expType").value;
-      const baseMonthKey = dateStr.slice(0, 7);
+    function createExpensesByType(type, { baseMonthKey, themeId, rawAmount, desc, dateStr, user }) {
       const groupId = "grp_" + Date.now();
+      const cleanDesc = desc.replace(/\s*\(\d+\/\d+\)$/, "").trim();
 
       if (type === "single") {
+        ensureMonthThemes(baseMonthKey, false);
         const id = "exp_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
         appData.expenses[id] = {
-          id, monthKey: baseMonthKey, themeId, amount: rawAmount, desc, date: dateStr, user, type: "single", groupId
+          id, monthKey: baseMonthKey, themeId, amount: rawAmount, desc: cleanDesc, date: dateStr, user, type: "single", groupId
         };
       } else if (type === "installment") {
         const count = parseInt(document.getElementById("expInstallments").value) || 2;
@@ -1104,7 +1076,7 @@
             monthKey: targetMonth,
             themeId,
             amount: parcelAmount,
-            desc: `${desc} (${i + 1}/${count})`,
+            desc: `${cleanDesc} (${i + 1}/${count})`,
             date: itemDate,
             user,
             type: "installment",
@@ -1123,7 +1095,7 @@
             monthKey: targetMonth,
             themeId,
             amount: rawAmount,
-            desc,
+            desc: cleanDesc,
             date: itemDate,
             user,
             type: "recurring",
@@ -1131,7 +1103,76 @@
           };
         }
       }
+    }
 
+    function submitExpense(e) {
+      e.preventDefault();
+      const editId = document.getElementById("editExpenseId").value;
+      const themeId = document.getElementById("expTheme").value;
+      const rawAmount = parseFloat(document.getElementById("expAmount").value);
+      const dateStr = document.getElementById("expDate").value;
+      const desc = document.getElementById("expDesc").value.trim();
+      const user = document.getElementById("expUser").value;
+      const newType = document.getElementById("expType").value;
+      const baseMonthKey = dateStr.slice(0, 7);
+
+      // MODO EDIÇÃO DE LANÇAMENTO EXISTENTE
+      if (editId && appData.expenses[editId]) {
+        const target = appData.expenses[editId];
+        const originalMonthKey = target.monthKey;
+        const originalType = target.type || "single";
+
+        if (newType === originalType) {
+          ensureMonthThemes(baseMonthKey, false);
+          target.themeId = themeId;
+          target.amount = rawAmount;
+          target.date = dateStr;
+          target.monthKey = baseMonthKey;
+          target.desc = desc;
+          target.user = user;
+
+          if (originalType === "installment" || originalType === "recurring") {
+            const scopeEl = document.querySelector('input[name="expenseEditScope"]:checked');
+            const scope = scopeEl ? scopeEl.value : "current";
+
+            if (scope === "future" && target.groupId) {
+              const baseDesc = desc.replace(/\s*\(\d+\/\d+\)$/, "").trim();
+              Object.values(appData.expenses).forEach(item => {
+                if (item.id !== target.id && item.groupId === target.groupId && item.monthKey >= originalMonthKey) {
+                  item.themeId = themeId;
+                  item.amount = rawAmount;
+                  item.user = user;
+                  if (item.type === "installment" && item.installmentInfo) {
+                    item.desc = `${baseDesc} (${item.installmentInfo})`;
+                  } else {
+                    item.desc = desc;
+                  }
+                }
+              });
+            }
+          }
+        } else {
+          // CONVERSÃO DE TIPO (ex: À vista <-> Parcelado <-> Fixo Mensal)
+          if ((originalType === "installment" || originalType === "recurring") && target.groupId) {
+            Object.values(appData.expenses).forEach(item => {
+              if (item.groupId === target.groupId && item.monthKey >= originalMonthKey) {
+                delete appData.expenses[item.id];
+              }
+            });
+          } else {
+            delete appData.expenses[editId];
+          }
+
+          createExpensesByType(newType, { baseMonthKey, themeId, rawAmount, desc, dateStr, user });
+        }
+
+        saveData();
+        closeExpenseModal();
+        return;
+      }
+
+      // MODO CRIAÇÃO DE NOVO LANÇAMENTO
+      createExpensesByType(newType, { baseMonthKey, themeId, rawAmount, desc, dateStr, user });
       saveData();
       closeExpenseModal();
     }
