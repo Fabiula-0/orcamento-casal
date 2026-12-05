@@ -395,21 +395,11 @@
         <input type="hidden" id="editThemeId" />
         <div>
           <label class="block text-xs font-semibold text-slate-500 dark:text-zinc-400 uppercase mb-1">Nome do Tema</label>
-          <input id="themeName" type="text" required placeholder="Ex: Mercado, Investimentos, Casa..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 dark:bg-zinc-800 text-sm font-semibold dark:text-white outline-none focus:border-indigo-500" />
+          <input id="themeName" type="text" required placeholder="Ex: Mercado, Investimento, Casa..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 dark:bg-zinc-800 text-sm font-semibold dark:text-white outline-none focus:border-indigo-500" />
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-500 dark:text-zinc-400 uppercase mb-1">Orçamento / Meta Mensal (R$)</label>
           <input id="themeLimit" type="number" step="0.01" min="0" required placeholder="1750,00" oninput="updateWeeklyPreview()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 dark:bg-zinc-800 text-lg font-bold dark:text-white outline-none focus:border-indigo-500" />
-        </div>
-
-        <div class="bg-teal-50/70 dark:bg-teal-950/30 p-3.5 rounded-xl border border-teal-200 dark:border-teal-900/60">
-          <label class="flex items-center justify-between cursor-pointer">
-            <span class="text-xs font-bold text-teal-950 dark:text-teal-200 flex items-center gap-1.5">
-              <i data-lucide="trending-up" class="w-4 h-4 text-teal-600 dark:text-teal-400"></i>
-              É Investimento (separar do orçamento)
-            </span>
-            <input id="themeIsInvestment" type="checkbox" class="w-4 h-4 accent-teal-600 rounded" />
-          </label>
         </div>
 
         <div class="bg-slate-50 dark:bg-zinc-800/70 p-3.5 rounded-xl border border-slate-200 dark:border-zinc-700 space-y-2.5">
@@ -479,12 +469,19 @@
     };
 
     const DEFAULT_THEMES = {
-      mercado: { name: "Mercado", limit: 1750, weeklyEnabled: true, weeklyLimit: 437.50, isInvestment: false, color: "#059669", order: 0, updatedAt: 1 },
-      casa: { name: "Casa e Contas", limit: 1200, weeklyEnabled: false, weeklyLimit: 0, isInvestment: false, color: "#4f46e5", order: 1, updatedAt: 1 },
-      transporte: { name: "Transporte", limit: 600, weeklyEnabled: false, weeklyLimit: 0, isInvestment: false, color: "#0284c7", order: 2, updatedAt: 1 },
-      lazer: { name: "Lazer e Saídas", limit: 500, weeklyEnabled: true, weeklyLimit: 125, isInvestment: false, color: "#d97706", order: 3, updatedAt: 1 },
-      saude: { name: "Saúde e Farmácia", limit: 400, weeklyEnabled: false, weeklyLimit: 0, isInvestment: false, color: "#e11d48", order: 4, updatedAt: 1 }
+      mercado: { name: "Mercado", limit: 1750, weeklyEnabled: true, weeklyLimit: 437.50, color: "#059669", order: 0, updatedAt: 1 },
+      casa: { name: "Casa e Contas", limit: 1200, weeklyEnabled: false, weeklyLimit: 0, color: "#4f46e5", order: 1, updatedAt: 1 },
+      transporte: { name: "Transporte", limit: 600, weeklyEnabled: false, weeklyLimit: 0, color: "#0284c7", order: 2, updatedAt: 1 },
+      lazer: { name: "Lazer e Saídas", limit: 500, weeklyEnabled: true, weeklyLimit: 125, color: "#d97706", order: 3, updatedAt: 1 },
+      saude: { name: "Saúde e Farmácia", limit: 400, weeklyEnabled: false, weeklyLimit: 0, color: "#e11d48", order: 4, updatedAt: 1 }
     };
+
+    // IDENTIFICA AUTOMATICAMENTE O TEMA "INVESTIMENTO" PELO NOME
+    function isInvestmentTheme(theme) {
+      if (!theme || !theme.name) return false;
+      const clean = theme.name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+      return clean === "investimento" || clean === "investimentos";
+    }
 
     // --- FUNÇÕES DE MERGE SEGURO (ESPELHO DO APPS SCRIPT) ---
     function mergeTimestamps(mapA = {}, mapB = {}) {
@@ -678,7 +675,6 @@
       el.className = `block text-[11px] font-medium min-h-[16px] ${isError ? "text-amber-300" : "text-emerald-300"}`;
     }
 
-    // SALVAMENTO SEGURO: GARANTE LEITURA INICIAL, FAZ POST COM MERGE NO SERVIDOR E ATUALIZA LOCAL
     async function saveData() {
       appData.updatedAt = Date.now();
       if (!appData.incomes) appData.incomes = {};
@@ -691,7 +687,6 @@
       const cfg = getConfig();
       const targetUrl = (cfg && cfg.scriptUrl) ? cfg.scriptUrl : DEFAULT_SCRIPT_URL;
 
-      // Se ainda não sincronizou ao abrir, puxa e mescla antes de enviar
       if (!cloudLoadedOnce) {
         await syncFromCloud(false);
       }
@@ -713,7 +708,6 @@
       }
     }
 
-    // LEITURA SOMENTE-LEITURA + MERGE LOCAL (NUNCA SOBRESCREVE A PLANILHA)
     async function syncFromCloud(showFeedback = false) {
       if (isSaving) return;
 
@@ -796,7 +790,6 @@
       }
     }
 
-    // TROCAR DE MÊS NUNCA DISPARA SALVAMENTO AUTOMÁTICO
     function changeMonth(delta) {
       currentDate = new Date(currentDate.getFullYear(), currentDate.getMonth() + delta, 1);
       ensureMonthThemes(getMonthKey(currentDate), false);
@@ -971,7 +964,7 @@
         const spent = themeExpenses.reduce((acc, cur) => acc + Number(cur.amount), 0);
         const limit = Number(theme.limit);
         const remaining = limit - spent;
-        const isInv = Boolean(theme.isInvestment);
+        const isInv = isInvestmentTheme(theme);
 
         if (isInv) { totalInvGoal += limit; totalInvSpent += spent; }
         else { totalBudget += limit; totalSpent += spent; }
@@ -1494,7 +1487,6 @@
         document.getElementById("themeModalTitle").innerText = "Editar Tema";
         document.getElementById("themeName").value = t.name;
         document.getElementById("themeLimit").value = t.limit;
-        document.getElementById("themeIsInvestment").checked = Boolean(t.isInvestment);
         document.getElementById("themeWeeklyEnabled").checked = Boolean(t.weeklyEnabled);
         document.getElementById("weeklyLimitBox").classList.toggle("hidden", !t.weeklyEnabled);
         document.getElementById("themeWeeklyLimit").value = t.weeklyLimit || (t.limit ? (t.limit / 4).toFixed(2) : "");
@@ -1504,7 +1496,6 @@
         document.getElementById("themeModalTitle").innerText = "Novo Tema";
         document.getElementById("themeName").value = "";
         document.getElementById("themeLimit").value = "";
-        document.getElementById("themeIsInvestment").checked = false;
         document.getElementById("themeWeeklyEnabled").checked = false;
         document.getElementById("weeklyLimitBox").classList.add("hidden");
         document.getElementById("themeWeeklyLimit").value = "";
@@ -1533,14 +1524,13 @@
       const editId = document.getElementById("editThemeId").value;
       const name = document.getElementById("themeName").value.trim();
       const limit = parseFloat(document.getElementById("themeLimit").value) || 0;
-      const isInvestment = document.getElementById("themeIsInvestment").checked;
       const weeklyEnabled = document.getElementById("themeWeeklyEnabled").checked;
       const weeklyLimit = weeklyEnabled ? (parseFloat(document.getElementById("themeWeeklyLimit").value) || (limit / 4)) : 0;
       const color = document.getElementById("themeColor").value;
 
       const id = editId || "tema_" + now;
       const existingOrder = appData.budgets[mKey][id]?.order ?? Object.keys(appData.budgets[mKey]).length;
-      const themeObj = { name, limit, isInvestment, weeklyEnabled, weeklyLimit, color, order: existingOrder, updatedAt: now };
+      const themeObj = { name, limit, weeklyEnabled, weeklyLimit, color, order: existingOrder, updatedAt: now };
       appData.budgets[mKey][id] = themeObj;
       if (appData.deletedBudgets) delete appData.deletedBudgets[`${mKey}__${id}`];
 
