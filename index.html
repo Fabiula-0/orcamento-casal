@@ -498,39 +498,57 @@
       return clean === "investimento" || clean === "investimentos";
     }
 
-    // SEMANAS REAIS DO CALENDÁRIO (SEGUNDA A DOMINGO)
+    function formatDateISO(d) {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+
+    function formatShortBR(iso) {
+      const p = iso.split("-");
+      return `${p[2]}/${p[1]}`;
+    }
+
+    // SEMANAS COMPLETAS (SEGUNDA A DOMINGO) CRUZANDO A VIRADA DO MÊS
     function getMonthWeeks(mKey) {
       const [year, month] = mKey.split("-").map(Number);
-      const daysInMonth = new Date(year, month, 0).getDate();
+      const firstDay = new Date(year, month - 1, 1);
+      const lastDay = new Date(year, month, 0);
+
+      const firstDow = firstDay.getDay(); // 0 = Dom, 1 = Seg, ..., 6 = Sáb
+      const diffToMonday = firstDow === 0 ? -6 : 1 - firstDow;
+      let cursor = new Date(year, month - 1, 1 + diffToMonday);
+
       const weeks = [];
-      let startDay = 1;
       let weekNum = 1;
-      for (let d = 1; d <= daysInMonth; d++) {
-        const dow = new Date(year, month - 1, d).getDay(); // 0 = Domingo, 1 = Segunda
-        if (dow === 0 || d === daysInMonth) {
-          weeks.push({ num: weekNum, startDay, endDay: d });
-          weekNum++;
-          startDay = d + 1;
-        }
+      while (cursor <= lastDay) {
+        const start = new Date(cursor);
+        const end = new Date(cursor);
+        end.setDate(end.getDate() + 6);
+        const startISO = formatDateISO(start);
+        const endISO = formatDateISO(end);
+        weeks.push({
+          num: weekNum,
+          startISO,
+          endISO,
+          label: `${formatShortBR(startISO)}–${formatShortBR(endISO)}`
+        });
+        weekNum++;
+        cursor.setDate(cursor.getDate() + 7);
       }
       return weeks;
     }
 
     function getWeekOfMonth(dateStr, refMonthKey = null) {
-      const expMonth = dateStr.slice(0, 7);
-      if (refMonthKey && expMonth < refMonthKey) return 1;
-      const weeks = getMonthWeeks(refMonthKey || expMonth);
-      const day = parseInt(dateStr.split("-")[2], 10) || 1;
-      const found = weeks.find(w => day >= w.startDay && day <= w.endDay);
-      return found ? found.num : weeks.length;
+      const weeks = getMonthWeeks(refMonthKey || dateStr.slice(0, 7));
+      const found = weeks.find(w => dateStr >= w.startISO && dateStr <= w.endISO);
+      if (found) return found.num;
+      return dateStr < weeks[0].startISO ? 1 : weeks.length;
     }
 
     function getCurrentActiveWeek(mKey) {
-      const now = new Date();
-      if (getMonthKey(now) === mKey) {
-        return getWeekOfMonth(getTodayISO(), mKey);
-      }
-      return 1;
+      const todayISO = getTodayISO();
+      const weeks = getMonthWeeks(mKey);
+      const found = weeks.find(w => todayISO >= w.startISO && todayISO <= w.endISO);
+      return found ? found.num : 1;
     }
 
     function changeThemeWeek(themeId, delta) {
@@ -972,7 +990,8 @@
       document.getElementById("currentMonthLabel").innerText = currentDate.toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
       const themes = appData.budgets[mKey] || {};
       const orderedThemes = getOrderedThemeEntries(themes);
-      const allExpenses = Object.values(appData.expenses || {}).filter(e => e.monthKey === mKey);
+      const allGlobalExpenses = Object.values(appData.expenses || {});
+      const allExpenses = allGlobalExpenses.filter(e => e.monthKey === mKey);
       const allIncomes = Object.values(appData.incomes || {}).filter(i => i.monthKey === mKey);
       const monthWeeks = getMonthWeeks(mKey);
 
@@ -1010,11 +1029,10 @@
           let activeWeek = selectedWeekByTheme[tId] || getCurrentActiveWeek(mKey);
           if (activeWeek > monthWeeks.length) activeWeek = monthWeeks.length;
           const weekObj = monthWeeks[activeWeek - 1] || monthWeeks[0];
-          const rangeLabel = `Dias ${String(weekObj.startDay).padStart(2, "0")}–${String(weekObj.endDay).padStart(2, "0")}`;
 
           const weekLimit = Number(theme.weeklyLimit) > 0 ? Number(theme.weeklyLimit) : (limit / monthWeeks.length);
-          const weekSpent = themeExpenses
-            .filter(e => getWeekOfMonth(e.date, mKey) === activeWeek)
+          const weekSpent = allGlobalExpenses
+            .filter(e => e.themeId === tId && e.date >= weekObj.startISO && e.date <= weekObj.endISO)
             .reduce((a, c) => a + Number(c.amount), 0);
           const weekRem = weekLimit - weekSpent;
           const wPctRem = weekLimit > 0 ? (weekRem / weekLimit) * 100 : 0;
@@ -1024,7 +1042,7 @@
             <div class="mt-3.5 pt-3 border-t border-slate-100 dark:border-zinc-800 bg-slate-50/80 dark:bg-zinc-950/80 p-2.5 rounded-xl">
               <div class="flex items-center justify-between mb-1">
                 <span class="text-[11px] font-bold text-indigo-700 dark:text-indigo-400 flex items-center gap-1">
-                  <i data-lucide="calendar-days" class="w-3 h-3"></i> Sem ${activeWeek}/${monthWeeks.length} <span class="font-normal text-slate-400 dark:text-zinc-500">(${rangeLabel})</span>
+                  <i data-lucide="calendar-days" class="w-3 h-3"></i> Sem ${activeWeek}/${monthWeeks.length} <span class="font-normal text-slate-400 dark:text-zinc-500">(${weekObj.label})</span>
                 </span>
                 <div class="flex items-center gap-1">
                   <button type="button" onclick="changeThemeWeek('${tId}', -1)" class="p-0.5 rounded bg-white dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 text-slate-600 dark:text-zinc-300"><i data-lucide="chevron-left" class="w-3 h-3"></i></button>
