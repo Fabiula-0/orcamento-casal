@@ -309,9 +309,9 @@
           </div>
         </div>
 
-        <!-- ESCOPO DA ALTERAÇÃO -->
+        <!-- ESCOPO DA ALTERAÇÃO OU EXCLUSÃO -->
         <div id="themeScopeBox" class="bg-indigo-50 dark:bg-indigo-950/40 p-3.5 rounded-xl border border-indigo-200 dark:border-indigo-900/60 space-y-2">
-          <label class="block text-xs font-bold text-indigo-950 dark:text-indigo-200">Aplicar este orçamento em:</label>
+          <label class="block text-xs font-bold text-indigo-950 dark:text-indigo-200">Aplicar alteração ou exclusão em:</label>
           <label class="flex items-center gap-2 text-xs font-medium text-slate-800 dark:text-zinc-200 cursor-pointer">
             <input type="radio" name="themeScope" value="current" checked class="accent-indigo-600 w-4 h-4" />
             <span>Apenas neste mês</span>
@@ -429,7 +429,7 @@
     }
 
     function getConfig() {
-      const raw = localStorage.getItem("casal_budget_cfg_v13") || localStorage.getItem("casal_budget_cfg_v12") || localStorage.getItem("casal_budget_cfg_v11");
+      const raw = localStorage.getItem("casal_budget_cfg_v14") || localStorage.getItem("casal_budget_cfg_v13") || localStorage.getItem("casal_budget_cfg_v12");
       if (raw) {
         const parsed = JSON.parse(raw);
         parsed.scriptUrl = (parsed.scriptUrl && parsed.scriptUrl.trim()) ? parsed.scriptUrl.trim() : DEFAULT_SCRIPT_URL;
@@ -445,7 +445,7 @@
       const scriptUrl = document.getElementById("cfgScriptUrl").value.trim() || DEFAULT_SCRIPT_URL;
 
       const cfg = { user1, user2, activeUser, scriptUrl };
-      localStorage.setItem("casal_budget_cfg_v13", JSON.stringify(cfg));
+      localStorage.setItem("casal_budget_cfg_v14", JSON.stringify(cfg));
       document.getElementById("setupModal").classList.add("hidden");
       initApp();
     }
@@ -472,7 +472,7 @@
       const cfg = getConfig();
       if (!cfg) return;
       cfg.activeUser = cfg.activeUser === "user1" ? "user2" : "user1";
-      localStorage.setItem("casal_budget_cfg_v13", JSON.stringify(cfg));
+      localStorage.setItem("casal_budget_cfg_v14", JSON.stringify(cfg));
       updateUserHeader();
     }
 
@@ -491,7 +491,7 @@
 
     async function saveData() {
       appData.updatedAt = Date.now();
-      localStorage.setItem("casal_budget_data_v13", JSON.stringify(appData));
+      localStorage.setItem("casal_budget_data_v14", JSON.stringify(appData));
       render();
 
       const cfg = getConfig();
@@ -520,7 +520,7 @@
     async function syncFromCloud(showFeedback = false) {
       if (isSaving) return;
 
-      const localRaw = localStorage.getItem("casal_budget_data_v13") || localStorage.getItem("casal_budget_data_v12") || localStorage.getItem("casal_budget_data_v11");
+      const localRaw = localStorage.getItem("casal_budget_data_v14") || localStorage.getItem("casal_budget_data_v13") || localStorage.getItem("casal_budget_data_v12");
       if (localRaw && (!appData.budgets || Object.keys(appData.budgets).length === 0)) {
         appData = JSON.parse(localRaw);
       }
@@ -556,7 +556,7 @@
               budgets: cloudData.budgets || {},
               expenses: cloudData.expenses || {}
             };
-            localStorage.setItem("casal_budget_data_v13", JSON.stringify(appData));
+            localStorage.setItem("casal_budget_data_v14", JSON.stringify(appData));
           } else {
             await saveData();
           }
@@ -758,484 +758,4 @@
           const weekPctUsed = weekLimit > 0 ? Math.min(100, Math.max(0, (weekSpent / weekLimit) * 100)) : 100;
           const weekBarColor = getBarColor(weekPctRem);
 
-          const weekRanges = { 1: "Dias 1–7", 2: "Dias 8–14", 3: "Dias 15–21", 4: "Dias 22–31" };
-
-          weeklyHtml = `
-            <div class="mt-3.5 pt-3 border-t border-slate-100 dark:border-zinc-800 bg-slate-50/80 dark:bg-zinc-950/80 p-2.5 rounded-xl">
-              <div class="flex items-center justify-between mb-1">
-                <span class="text-[11px] font-bold text-indigo-700 dark:text-indigo-400 flex items-center gap-1">
-                  <i data-lucide="calendar-days" class="w-3 h-3"></i> Semana ${activeWeek} <span class="font-normal text-slate-400 dark:text-zinc-500">(${weekRanges[activeWeek]})</span>
-                </span>
-                <div class="flex items-center gap-1">
-                  <button type="button" onclick="changeThemeWeek('${tId}', -1)" class="p-0.5 rounded bg-white dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 text-slate-600 dark:text-zinc-300 hover:bg-slate-100">
-                    <i data-lucide="chevron-left" class="w-3 h-3"></i>
-                  </button>
-                  <button type="button" onclick="changeThemeWeek('${tId}', 1)" class="p-0.5 rounded bg-white dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 text-slate-600 dark:text-zinc-300 hover:bg-slate-100">
-                    <i data-lucide="chevron-right" class="w-3 h-3"></i>
-                  </button>
-                </div>
-              </div>
-              <div class="flex items-baseline justify-between">
-                <span class="text-sm font-bold ${weekRemaining < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-800 dark:text-zinc-100'}">${formatBRL(weekRemaining)} <span class="text-[10px] font-normal text-slate-400">livres</span></span>
-                <span class="text-[10px] text-slate-500 dark:text-zinc-400">${formatBRL(weekSpent)} / ${formatBRL(weekLimit)}</span>
-              </div>
-              <div class="w-full h-1.5 bg-slate-200 dark:bg-zinc-800 rounded-full overflow-hidden mt-1.5">
-                <div class="h-full ${weekBarColor} transition-all duration-300" style="width: ${100 - weekPctUsed}%"></div>
-              </div>
-            </div>
-          `;
-        }
-
-        const isFirst = index === 0;
-        const isLast = index === orderedThemes.length - 1;
-
-        const card = document.createElement("div");
-        card.setAttribute("data-theme-id", tId);
-        card.className = "bg-white dark:bg-zinc-900 rounded-2xl p-4 shadow-sm border border-slate-100 dark:border-zinc-800 flex flex-col justify-between hover:shadow-md transition";
-        card.innerHTML = `
-          <div>
-            <div class="flex items-center justify-between mb-2 gap-1">
-              <div class="flex items-center gap-1.5 min-w-0">
-                <div class="drag-handle cursor-grab active:cursor-grabbing p-1 -ml-1 text-slate-300 dark:text-zinc-600 hover:text-indigo-500 dark:hover:text-indigo-400 touch-none" title="Arraste com o mouse ou dedo para reordenar">
-                  <i data-lucide="grip-vertical" class="w-4 h-4"></i>
-                </div>
-                <div class="flex items-center gap-2 cursor-pointer truncate" onclick="filterHistoryByTheme('${tId}')">
-                  <span class="w-3 h-3 rounded-full shrink-0" style="background-color: ${theme.color}"></span>
-                  <h3 class="font-bold text-slate-800 dark:text-white text-base truncate">${theme.name}</h3>
-                  ${theme.weeklyEnabled ? `<span class="text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-300 font-bold shrink-0">Semanal</span>` : ""}
-                </div>
-              </div>
-              <div class="flex items-center gap-0.5 shrink-0">
-                <button type="button" onclick="moveTheme('${tId}', -1)" ${isFirst ? "disabled" : ""} class="p-1 text-slate-300 dark:text-zinc-600 hover:text-slate-600 dark:hover:text-zinc-300 disabled:opacity-20" title="Mover para antes">
-                  <i data-lucide="arrow-up" class="w-3.5 h-3.5"></i>
-                </button>
-                <button type="button" onclick="moveTheme('${tId}', 1)" ${isLast ? "disabled" : ""} class="p-1 text-slate-300 dark:text-zinc-600 hover:text-slate-600 dark:hover:text-zinc-300 disabled:opacity-20" title="Mover para depois">
-                  <i data-lucide="arrow-down" class="w-3.5 h-3.5"></i>
-                </button>
-                <button type="button" onclick="openThemeModal('${tId}')" class="text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 p-1" title="Editar tema">
-                  <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
-                </button>
-              </div>
-            </div>
-
-            <div class="cursor-pointer" onclick="filterHistoryByTheme('${tId}')">
-              <p class="text-xs text-slate-400 dark:text-zinc-400">Saldo restante no mês</p>
-              <p class="text-2xl font-bold ${remaining < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-900 dark:text-white'}">${formatBRL(remaining)}</p>
-              <p class="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">Gasto ${formatBRL(spent)} de ${formatBRL(limit)}</p>
-
-              <div class="w-full h-2.5 bg-slate-100 dark:bg-zinc-800 rounded-full overflow-hidden mt-3">
-                <div class="h-full ${barColor} transition-all duration-300" style="width: ${100 - pctUsed}%"></div>
-              </div>
-            </div>
-
-            ${weeklyHtml}
-          </div>
-
-          <button onclick="openExpenseModal('${tId}')" class="mt-4 w-full py-2.5 bg-slate-50 dark:bg-zinc-800 hover:bg-indigo-50 dark:hover:bg-zinc-700 text-indigo-700 dark:text-indigo-300 font-semibold text-xs rounded-xl border border-slate-200 dark:border-zinc-700 flex items-center justify-center gap-1.5 transition">
-            <i data-lucide="plus-circle" class="w-4 h-4"></i> Lançar Gasto
-          </button>
-        `;
-        grid.appendChild(card);
-      });
-
-      const totalRemaining = totalBudget - totalSpent;
-      document.getElementById("totalBudget").innerText = formatBRL(totalBudget);
-      document.getElementById("totalSpent").innerText = formatBRL(totalSpent);
-      const remEl = document.getElementById("totalRemaining");
-      remEl.innerText = formatBRL(totalRemaining);
-      remEl.className = `text-3xl font-bold mt-0.5 ${totalRemaining < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-900 dark:text-white'}`;
-
-      renderExpensesList(allExpenses, themes);
-      lucide.createIcons();
-      initSortableThemes();
-    }
-
-    function renderExpensesList(allExpenses, themes) {
-      const listEl = document.getElementById("expensesList");
-      listEl.innerHTML = "";
-
-      let filtered = [...allExpenses];
-      if (selectedThemeFilter && themes[selectedThemeFilter]) {
-        filtered = filtered.filter(e => e.themeId === selectedThemeFilter);
-        document.getElementById("historyTitle").innerText = `Extrato: ${themes[selectedThemeFilter].name}`;
-        document.getElementById("clearFilterBtn").classList.remove("hidden");
-      } else {
-        document.getElementById("historyTitle").innerText = "Todos os Lançamentos do Mês";
-        document.getElementById("clearFilterBtn").classList.add("hidden");
-      }
-
-      filtered.sort((a, b) => new Date(b.date) - new Date(a.date));
-
-      if (filtered.length === 0) {
-        listEl.innerHTML = `<div class="bg-white dark:bg-zinc-900 rounded-2xl p-8 text-center text-slate-400 dark:text-zinc-500 text-sm border border-slate-100 dark:border-zinc-800">Nenhum gasto lançado neste período.</div>`;
-        return;
-      }
-
-      const cfg = getConfig() || { user1: "Fabíula", user2: "Samuel" };
-
-      filtered.forEach(exp => {
-        const theme = themes[exp.themeId] || { name: "Geral", color: "#64748b" };
-        const userName = exp.user === "user1" ? cfg.user1 : cfg.user2;
-        const userBadgeClass = exp.user === "user1"
-          ? "bg-purple-100 dark:bg-purple-950 text-purple-700 dark:text-purple-300"
-          : "bg-sky-100 dark:bg-sky-950 text-sky-700 dark:text-sky-300";
-        const dateFormatted = exp.date.split("-").reverse().join("/");
-        const weekNum = getEffectiveExpenseWeek(exp);
-
-        let cardBadge = "";
-        if (exp.isCreditCard) {
-          cardBadge = `<span class="text-[10px] bg-violet-100 dark:bg-violet-950 text-violet-800 dark:text-violet-300 px-1.5 py-0.5 rounded font-semibold">Cartão</span>`;
-        }
-
-        let typeTag = "";
-        if (exp.type === "installment") {
-          typeTag = `<span class="text-[10px] bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 px-1.5 py-0.5 rounded font-semibold">Parcela ${exp.installmentInfo}</span>`;
-        } else if (exp.type === "recurring") {
-          typeTag = `<span class="text-[10px] bg-indigo-100 dark:bg-indigo-950 text-indigo-800 dark:text-indigo-300 px-1.5 py-0.5 rounded font-semibold">Fixo Mensal</span>`;
-        }
-
-        const item = document.createElement("div");
-        item.className = "bg-white dark:bg-zinc-900 p-3.5 rounded-2xl shadow-sm border border-slate-100 dark:border-zinc-800 flex items-center justify-between gap-3";
-        item.innerHTML = `
-          <div class="flex items-start gap-3 min-w-0">
-            <span class="w-2.5 h-2.5 rounded-full mt-1.5 shrink-0" style="background-color: ${theme.color}"></span>
-            <div class="min-w-0">
-              <p class="font-semibold text-slate-800 dark:text-zinc-100 text-sm truncate">${exp.desc}</p>
-              <div class="flex flex-wrap items-center gap-1.5 mt-1">
-                <span class="text-xs text-slate-400 dark:text-zinc-500">Compra: ${dateFormatted} (Sem ${weekNum})</span>
-                <span class="text-[10px] px-2 py-0.5 rounded-full font-semibold ${userBadgeClass}">${userName}</span>
-                <span class="text-[10px] bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300 px-1.5 py-0.5 rounded font-medium">${theme.name}</span>
-                ${cardBadge}
-                ${typeTag}
-              </div>
-            </div>
-          </div>
-          <div class="flex items-center gap-2 shrink-0">
-            <span class="font-bold text-slate-900 dark:text-white text-sm">${formatBRL(exp.amount)}</span>
-            <button onclick="deleteExpense('${exp.id}')" class="p-1.5 text-slate-300 dark:text-zinc-600 hover:text-rose-600 dark:hover:text-rose-400 transition" title="Excluir">
-              <i data-lucide="trash-2" class="w-4 h-4"></i>
-            </button>
-          </div>
-        `;
-        listEl.appendChild(item);
-      });
-    }
-
-    function switchTab(tab) {
-      const themesView = document.getElementById("themesView");
-      const historyView = document.getElementById("historyView");
-      const btnT = document.getElementById("tabThemesBtn");
-      const btnH = document.getElementById("tabHistoryBtn");
-
-      if (tab === "themes") {
-        themesView.classList.remove("hidden");
-        historyView.classList.add("hidden");
-        btnT.className = "flex-1 py-2 text-sm font-semibold rounded-lg bg-white dark:bg-zinc-800 text-indigo-700 dark:text-white shadow-sm transition";
-        btnH.className = "flex-1 py-2 text-sm font-semibold rounded-lg text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white transition";
-      } else {
-        themesView.classList.add("hidden");
-        historyView.classList.remove("hidden");
-        btnH.className = "flex-1 py-2 text-sm font-semibold rounded-lg bg-white dark:bg-zinc-800 text-indigo-700 dark:text-white shadow-sm transition";
-        btnT.className = "flex-1 py-2 text-sm font-semibold rounded-lg text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white transition";
-      }
-    }
-
-    function filterHistoryByTheme(themeId) {
-      selectedThemeFilter = themeId;
-      switchTab("history");
-      render();
-    }
-
-    function openExpenseModal(preselectedThemeId = null) {
-      const mKey = getMonthKey(currentDate);
-      const themes = appData.budgets[mKey] || {};
-      const orderedThemes = getOrderedThemeEntries(themes);
-      const select = document.getElementById("expTheme");
-      select.innerHTML = "";
-      orderedThemes.forEach(([id, t]) => {
-        const opt = document.createElement("option");
-        opt.value = id;
-        opt.innerText = t.name;
-        if (id === preselectedThemeId) opt.selected = true;
-        select.appendChild(opt);
-      });
-
-      const cfg = getConfig() || { user1: "Fabíula", user2: "Samuel", activeUser: "user1" };
-      const userSelect = document.getElementById("expUser");
-      userSelect.innerHTML = `
-        <option value="user1" ${cfg.activeUser === "user1" ? "selected" : ""}>${cfg.user1}</option>
-        <option value="user2" ${cfg.activeUser === "user2" ? "selected" : ""}>${cfg.user2}</option>
-      `;
-
-      // Trava o Mês de Cobrança no mês que você está visualizando agora (ex: Dezembro)
-      document.getElementById("expBillingMonth").value = mKey;
-
-      // Sugere a data de hoje como Data Real da Compra
-      const today = new Date();
-      const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
-
-      document.getElementById("expDate").value = todayStr;
-      document.getElementById("expAmount").value = "";
-      document.getElementById("expDesc").value = "";
-      document.getElementById("expIsCreditCard").checked = false;
-      setExpenseType("single");
-      document.getElementById("expenseModal").classList.remove("hidden");
-    }
-
-    function closeExpenseModal() {
-      document.getElementById("expenseModal").classList.add("hidden");
-    }
-
-    function setExpenseType(type) {
-      document.getElementById("expType").value = type;
-      const btns = {
-        single: document.getElementById("typeSingleBtn"),
-        installment: document.getElementById("typeInstallmentBtn"),
-        recurring: document.getElementById("typeRecurringBtn")
-      };
-      Object.entries(btns).forEach(([k, btn]) => {
-        btn.className = k === type
-          ? "py-2 px-2 text-xs font-semibold rounded-lg border bg-indigo-600 text-white border-indigo-600 transition"
-          : "py-2 px-2 text-xs font-semibold rounded-lg border bg-white dark:bg-zinc-800 text-slate-600 dark:text-zinc-300 border-slate-200 dark:border-zinc-700 transition";
-      });
-
-      document.getElementById("installmentOptions").classList.toggle("hidden", type !== "installment");
-      document.getElementById("recurringOptions").classList.toggle("hidden", type !== "recurring");
-    }
-
-    function submitExpense(e) {
-      e.preventDefault();
-      const themeId = document.getElementById("expTheme").value;
-      const baseMonthKey = document.getElementById("expBillingMonth").value || getMonthKey(currentDate);
-      const rawAmount = parseFloat(document.getElementById("expAmount").value);
-      const dateStr = document.getElementById("expDate").value; // Data real da compra (pode ser do mês passado!)
-      const isCreditCard = document.getElementById("expIsCreditCard").checked;
-      const desc = document.getElementById("expDesc").value.trim();
-      const user = document.getElementById("expUser").value;
-      const type = document.getElementById("expType").value;
-
-      const purchaseMonthKey = dateStr.slice(0, 7);
-      // Se a data real da compra é de um mês anterior ao mês da fatura escolhida, entra na Semana 1 da fatura
-      const billingWeek = (purchaseMonthKey < baseMonthKey) ? 1 : getWeekOfMonth(dateStr);
-
-      const groupId = "grp_" + Date.now();
-
-      if (type === "single") {
-        ensureMonthThemes(baseMonthKey, false);
-        const id = "exp_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
-        appData.expenses[id] = {
-          id,
-          monthKey: baseMonthKey,
-          themeId,
-          amount: rawAmount,
-          desc,
-          date: dateStr,
-          isCreditCard,
-          billingWeek,
-          user,
-          type: "single",
-          groupId
-        };
-      } else if (type === "installment") {
-        const count = parseInt(document.getElementById("expInstallments").value) || 2;
-        const mode = document.getElementById("expInstallmentMode").value;
-        const parcelAmount = mode === "total" ? Number((rawAmount / count).toFixed(2)) : rawAmount;
-
-        for (let i = 0; i < count; i++) {
-          const targetMonth = addMonthsToKey(baseMonthKey, i);
-          ensureMonthThemes(targetMonth, false);
-          const id = "exp_" + Date.now() + "_" + i + "_" + Math.random().toString(36).slice(2, 5);
-          const itemDate = i === 0 ? dateStr : `${targetMonth}-${dateStr.slice(8, 10)}`;
-          const itemWeek = (i === 0) ? billingWeek : getWeekOfMonth(itemDate);
-          appData.expenses[id] = {
-            id,
-            monthKey: targetMonth,
-            themeId,
-            amount: parcelAmount,
-            desc: `${desc} (${i + 1}/${count})`,
-            date: itemDate,
-            isCreditCard,
-            billingWeek: itemWeek,
-            user,
-            type: "installment",
-            installmentInfo: `${i + 1}/${count}`,
-            groupId
-          };
-        }
-      } else if (type === "recurring") {
-        for (let i = 0; i < 12; i++) {
-          const targetMonth = addMonthsToKey(baseMonthKey, i);
-          ensureMonthThemes(targetMonth, false);
-          const id = "exp_" + Date.now() + "_" + i + "_" + Math.random().toString(36).slice(2, 5);
-          const itemDate = i === 0 ? dateStr : `${targetMonth}-${dateStr.slice(8, 10)}`;
-          const itemWeek = (i === 0) ? billingWeek : getWeekOfMonth(itemDate);
-          appData.expenses[id] = {
-            id,
-            monthKey: targetMonth,
-            themeId,
-            amount: rawAmount,
-            desc,
-            date: itemDate,
-            isCreditCard,
-            billingWeek: itemWeek,
-            user,
-            type: "recurring",
-            groupId
-          };
-        }
-      }
-
-      saveData();
-      closeExpenseModal();
-    }
-
-    function deleteExpense(id) {
-      const target = appData.expenses[id];
-      if (!target) return;
-
-      if (target.type === "single") {
-        if (confirm(`Excluir "${target.desc}" (${formatBRL(target.amount)})?`)) {
-          delete appData.expenses[id];
-          saveData();
-        }
-      } else {
-        const choice = prompt(
-          `Este é um lançamento ${target.type === "installment" ? "parcelado" : "fixo mensal"}.\n` +
-          `Digite 1 para excluir APENAS este mês.\n` +
-          `Digite 2 para excluir ESTE E TODOS OS MESES SEGUINTES.`
-        );
-        if (choice === "1") {
-          delete appData.expenses[id];
-          saveData();
-        } else if (choice === "2") {
-          Object.values(appData.expenses).forEach(item => {
-            if (item.groupId === target.groupId && item.monthKey >= target.monthKey) {
-              delete appData.expenses[item.id];
-            }
-          });
-          saveData();
-        }
-      }
-    }
-
-    function toggleWeeklyInput() {
-      const enabled = document.getElementById("themeWeeklyEnabled").checked;
-      const box = document.getElementById("weeklyLimitBox");
-      box.classList.toggle("hidden", !enabled);
-      if (enabled && !document.getElementById("themeWeeklyLimit").value) {
-        updateWeeklyPreview();
-      }
-    }
-
-    function updateWeeklyPreview() {
-      const enabled = document.getElementById("themeWeeklyEnabled").checked;
-      if (!enabled) return;
-      const monthly = parseFloat(document.getElementById("themeLimit").value) || 0;
-      if (monthly > 0) {
-        document.getElementById("themeWeeklyLimit").value = (monthly / 4).toFixed(2);
-      }
-    }
-
-    function openThemeModal(themeId = null) {
-      const mKey = getMonthKey(currentDate);
-      document.getElementById("editThemeId").value = themeId || "";
-
-      const defaultRadio = document.querySelector('input[name="themeScope"][value="current"]');
-      if (defaultRadio) defaultRadio.checked = true;
-
-      if (themeId && appData.budgets[mKey][themeId]) {
-        const t = appData.budgets[mKey][themeId];
-        document.getElementById("themeModalTitle").innerText = "Editar Tema";
-        document.getElementById("themeName").value = t.name;
-        document.getElementById("themeLimit").value = t.limit;
-
-        const wEnabled = Boolean(t.weeklyEnabled);
-        document.getElementById("themeWeeklyEnabled").checked = wEnabled;
-        document.getElementById("weeklyLimitBox").classList.toggle("hidden", !wEnabled);
-        document.getElementById("themeWeeklyLimit").value = t.weeklyLimit || (t.limit ? (t.limit / 4).toFixed(2) : "");
-
-        selectColor(t.color);
-        document.getElementById("deleteThemeBtn").classList.remove("hidden");
-      } else {
-        document.getElementById("themeModalTitle").innerText = "Novo Tema";
-        document.getElementById("themeName").value = "";
-        document.getElementById("themeLimit").value = "";
-        document.getElementById("themeWeeklyEnabled").checked = false;
-        document.getElementById("weeklyLimitBox").classList.add("hidden");
-        document.getElementById("themeWeeklyLimit").value = "";
-        selectColor("#4f46e5");
-        document.getElementById("deleteThemeBtn").classList.add("hidden");
-      }
-      document.getElementById("themeModal").classList.remove("hidden");
-    }
-
-    function closeThemeModal() {
-      document.getElementById("themeModal").classList.add("hidden");
-    }
-
-    function selectColor(hex) {
-      document.getElementById("themeColor").value = hex;
-      document.querySelectorAll("#colorPicker button").forEach(btn => {
-        if (btn.dataset.color === hex) {
-          btn.classList.add("ring-2", "ring-offset-2", "ring-slate-800", "dark:ring-white");
-        } else {
-          btn.classList.remove("ring-2", "ring-offset-2", "ring-slate-800", "dark:ring-white");
-        }
-      });
-    }
-
-    function submitTheme(e) {
-      e.preventDefault();
-      const mKey = getMonthKey(currentDate);
-      const editId = document.getElementById("editThemeId").value;
-      const name = document.getElementById("themeName").value.trim();
-      const limit = parseFloat(document.getElementById("themeLimit").value) || 0;
-      const weeklyEnabled = document.getElementById("themeWeeklyEnabled").checked;
-      const weeklyLimit = weeklyEnabled ? (parseFloat(document.getElementById("themeWeeklyLimit").value) || (limit / 4)) : 0;
-      const color = document.getElementById("themeColor").value;
-
-      const id = editId || "tema_" + Date.now();
-      const existingOrder = appData.budgets[mKey][id]?.order ?? Object.keys(appData.budgets[mKey]).length;
-      const themeObj = { name, limit, weeklyEnabled, weeklyLimit, color, order: existingOrder };
-      appData.budgets[mKey][id] = themeObj;
-
-      if (!Array.isArray(appData.themeOrder)) appData.themeOrder = [];
-      if (!appData.themeOrder.includes(id)) {
-        appData.themeOrder.push(id);
-      }
-
-      const scopeEl = document.querySelector('input[name="themeScope"]:checked');
-      const scope = scopeEl ? scopeEl.value : "current";
-
-      if (scope === "future") {
-        Object.keys(appData.budgets).forEach(targetMKey => {
-          if (targetMKey > mKey) {
-            if (!appData.budgets[targetMKey]) appData.budgets[targetMKey] = {};
-            appData.budgets[targetMKey][id] = { ...themeObj };
-          }
-        });
-        for (let i = 1; i <= 12; i++) {
-          const futureKey = addMonthsToKey(mKey, i);
-          ensureMonthThemes(futureKey, false);
-          appData.budgets[futureKey][id] = { ...themeObj };
-        }
-      }
-
-      saveData();
-      closeThemeModal();
-    }
-
-    function deleteCurrentTheme() {
-      const mKey = getMonthKey(currentDate);
-      const editId = document.getElementById("editThemeId").value;
-      if (editId && confirm("Excluir este tema neste mês?")) {
-        delete appData.budgets[mKey][editId];
-        saveData();
-        closeThemeModal();
-      }
-    }
-
-    initApp();
-  </script>
-</body>
-</html>
+          const weekRanges = { 1: "Dias 1–7", 2: "Dias 8–14", 3: "Dias 15–2
