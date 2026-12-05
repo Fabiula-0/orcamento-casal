@@ -294,9 +294,9 @@
           </div>
         </div>
 
-        <!-- ESCOPO DA ALTERAÇÃO -->
+        <!-- ESCOPO DA ALTERAÇÃO OU EXCLUSÃO -->
         <div id="themeScopeBox" class="bg-indigo-50 dark:bg-indigo-950/40 p-3.5 rounded-xl border border-indigo-200 dark:border-indigo-900/60 space-y-2">
-          <label class="block text-xs font-bold text-indigo-950 dark:text-indigo-200">Aplicar este orçamento em:</label>
+          <label class="block text-xs font-bold text-indigo-950 dark:text-indigo-200">Aplicar alteração ou exclusão em:</label>
           <label class="flex items-center gap-2 text-xs font-medium text-slate-800 dark:text-zinc-200 cursor-pointer">
             <input type="radio" name="themeScope" value="current" checked class="accent-indigo-600 w-4 h-4" />
             <span>Apenas neste mês</span>
@@ -1179,8 +1179,29 @@
     function deleteCurrentTheme() {
       const mKey = getMonthKey(currentDate);
       const editId = document.getElementById("editThemeId").value;
-      if (editId && confirm("Excluir este tema neste mês?")) {
+      if (!editId) return;
+
+      const scopeEl = document.querySelector('input[name="themeScope"]:checked');
+      const scope = scopeEl ? scopeEl.value : "current";
+
+      const msg = scope === "future"
+        ? "Excluir este tema NESTE MÊS E EM TODOS OS PRÓXIMOS MESES?"
+        : "Excluir este tema apenas neste mês?";
+
+      if (confirm(msg)) {
         delete appData.budgets[mKey][editId];
+
+        if (scope === "future") {
+          Object.keys(appData.budgets).forEach(targetMKey => {
+            if (targetMKey > mKey && appData.budgets[targetMKey]) {
+              delete appData.budgets[targetMKey][editId];
+            }
+          });
+          if (Array.isArray(appData.themeOrder)) {
+            appData.themeOrder = appData.themeOrder.filter(id => id !== editId);
+          }
+        }
+
         saveData();
         closeThemeModal();
       }
