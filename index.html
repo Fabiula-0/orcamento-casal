@@ -225,7 +225,7 @@
     <div class="bg-white dark:bg-zinc-900 dark:border dark:border-zinc-800 rounded-t-3xl sm:rounded-2xl max-w-md w-full p-6 shadow-2xl max-h-[90vh] flex flex-col">
       <div class="flex items-center justify-between mb-4 shrink-0">
         <h3 class="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
-          <i data-lucide="credit-card" class="w-5 h-5 text-violet-600 dark:text-violet-400"></i> Fatura do Cartão
+          <i data-lucide="credit-card" class="w-5 h-5 text-violet-600 dark:text-violet-400"></i> Fatura do Cartão (Venc. dia 12)
         </h3>
         <button onclick="closeCardInvoiceModal()" class="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 rounded-lg">
           <i data-lucide="x" class="w-6 h-6"></i>
@@ -246,7 +246,7 @@
         </div>
       </div>
       <p class="text-[11px] text-slate-500 dark:text-zinc-400 mb-3 shrink-0">
-        À vista e parcelados já somam na fatura. Fixos mensais entram na soma quando chega a data do lançamento.
+        Fechamento dia 04 (compras a partir do dia 03 entram na fatura do mês seguinte). Fixos mensais entram na soma quando chega a data do lançamento.
       </p>
       <div id="cardInvoiceList" class="space-y-2 overflow-y-auto pr-1 flex-1"></div>
     </div>
@@ -313,11 +313,14 @@
             <input id="expDate" type="date" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 dark:bg-zinc-800 text-sm font-medium text-slate-800 dark:text-white outline-none focus:border-indigo-500" />
           </div>
         </div>
-        <div class="bg-violet-50/70 dark:bg-violet-950/30 p-3 rounded-xl border border-violet-200 dark:border-violet-900/60 flex items-center justify-between">
-          <label for="expIsCreditCard" class="text-xs font-bold text-violet-950 dark:text-violet-200 flex items-center gap-2 cursor-pointer">
-            <i data-lucide="credit-card" class="w-4 h-4 text-violet-600 dark:text-violet-400"></i> Compra no Cartão de Crédito
-          </label>
-          <input id="expIsCreditCard" type="checkbox" class="w-4 h-4 accent-violet-600 rounded cursor-pointer" />
+        <div class="bg-violet-50/70 dark:bg-violet-950/30 p-3 rounded-xl border border-violet-200 dark:border-violet-900/60 space-y-1">
+          <div class="flex items-center justify-between">
+            <label for="expIsCreditCard" class="text-xs font-bold text-violet-950 dark:text-violet-200 flex items-center gap-2 cursor-pointer">
+              <i data-lucide="credit-card" class="w-4 h-4 text-violet-600 dark:text-violet-400"></i> Compra no Cartão de Crédito
+            </label>
+            <input id="expIsCreditCard" type="checkbox" class="w-4 h-4 accent-violet-600 rounded cursor-pointer" />
+          </div>
+          <p class="text-[10px] text-violet-700/80 dark:text-violet-300/80">Compras a partir do dia 03 entram na fatura do mês seguinte (venc. dia 12).</p>
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-500 dark:text-zinc-400 uppercase mb-1">Descrição</label>
@@ -447,6 +450,7 @@
 
   <script>
     const DEFAULT_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxPxccyWH98X9qlNNb4fPYEj0I84itJ1aBXG9ZYdRQRahhPWg_FgYsvlMPgPt-q7GOj/exec";
+    const CARD_CLOSING_DAY = 3; // Compras no cartão a partir do dia 03 entram na fatura do mês seguinte
 
     let currentDate = new Date();
     let selectedThemeFilter = null;
@@ -476,14 +480,19 @@
       saude: { name: "Saúde e Farmácia", limit: 400, weeklyEnabled: false, weeklyLimit: 0, color: "#e11d48", order: 4, updatedAt: 1 }
     };
 
-    // IDENTIFICA AUTOMATICAMENTE O TEMA "INVESTIMENTO" PELO NOME
+    function getTargetMonthKey(dateStr, isCreditCard) {
+      const calMonth = dateStr.slice(0, 7);
+      if (!isCreditCard) return calMonth;
+      const day = parseInt(dateStr.split("-")[2], 10) || 1;
+      return day >= CARD_CLOSING_DAY ? addMonthsToKey(calMonth, 1) : calMonth;
+    }
+
     function isInvestmentTheme(theme) {
       if (!theme || !theme.name) return false;
       const clean = theme.name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
       return clean === "investimento" || clean === "investimentos";
     }
 
-    // --- FUNÇÕES DE MERGE SEGURO (ESPELHO DO APPS SCRIPT) ---
     function mergeTimestamps(mapA = {}, mapB = {}) {
       const res = { ...mapA };
       for (const k in mapB) {
@@ -891,7 +900,7 @@
       listEl.innerHTML = "";
 
       if (cardExpenses.length === 0) {
-        listEl.innerHTML = `<div class="p-6 text-center text-xs text-slate-400 dark:text-zinc-500">Nenhum gasto marcado como Cartão de Crédito neste mês.</div>`;
+        listEl.innerHTML = `<div class="p-6 text-center text-xs text-slate-400 dark:text-zinc-500">Nenhum gasto marcado como Cartão de Crédito nesta fatura.</div>`;
       } else {
         const renderGroup = (title, items, isPending) => {
           if (!items.length) return;
@@ -1351,6 +1360,8 @@
       const now = Date.now();
       const groupId = "grp_" + now;
       const cleanDesc = desc.replace(/\s*\(\d+\/\d+\)$/, "").trim();
+      const calBaseMonth = dateStr.slice(0, 7);
+
       if (type === "single") {
         ensureMonthThemes(baseMonthKey, false);
         const id = "exp_" + now + "_" + Math.random().toString(36).slice(2, 6);
@@ -1361,17 +1372,19 @@
         const parcelAmount = mode === "total" ? Number((rawAmount / count).toFixed(2)) : rawAmount;
         for (let i = 0; i < count; i++) {
           const targetMonth = addMonthsToKey(baseMonthKey, i);
+          const itemCalMonth = addMonthsToKey(calBaseMonth, i);
           ensureMonthThemes(targetMonth, false);
           const id = "exp_" + now + "_" + i + "_" + Math.random().toString(36).slice(2, 5);
-          const itemDate = i === 0 ? dateStr : `${targetMonth}-${dateStr.slice(8, 10)}`;
+          const itemDate = i === 0 ? dateStr : `${itemCalMonth}-${dateStr.slice(8, 10)}`;
           appData.expenses[id] = { id, monthKey: targetMonth, themeId, amount: parcelAmount, desc: `${cleanDesc} (${i + 1}/${count})`, date: itemDate, isCreditCard, user, type: "installment", installmentInfo: `${i + 1}/${count}`, groupId, updatedAt: now };
         }
       } else if (type === "recurring") {
         for (let i = 0; i < 12; i++) {
           const targetMonth = addMonthsToKey(baseMonthKey, i);
+          const itemCalMonth = addMonthsToKey(calBaseMonth, i);
           ensureMonthThemes(targetMonth, false);
           const id = "exp_" + now + "_" + i + "_" + Math.random().toString(36).slice(2, 5);
-          const itemDate = i === 0 ? dateStr : `${targetMonth}-${dateStr.slice(8, 10)}`;
+          const itemDate = i === 0 ? dateStr : `${itemCalMonth}-${dateStr.slice(8, 10)}`;
           appData.expenses[id] = { id, monthKey: targetMonth, themeId, amount: rawAmount, desc: cleanDesc, date: itemDate, isCreditCard, user, type: "recurring", groupId, updatedAt: now };
         }
       }
@@ -1388,7 +1401,7 @@
       const desc = document.getElementById("expDesc").value.trim();
       const user = document.getElementById("expUser").value;
       const newType = document.getElementById("expType").value;
-      const baseMonthKey = dateStr.slice(0, 7);
+      const baseMonthKey = getTargetMonthKey(dateStr, isCreditCard);
 
       if (editId && appData.expenses[editId]) {
         const target = appData.expenses[editId];
@@ -1398,18 +1411,17 @@
         const changedInstallmentCount = (originalType === "installment" && newType === "installment" && newInstallmentCount !== editingOriginalInstallments);
 
         if (changedInstallmentCount) {
-          let firstMonthKey = baseMonthKey;
           let firstDateStr = dateStr;
           if (target.groupId) {
-            const groupItems = Object.values(appData.expenses).filter(i => i.groupId === target.groupId).sort((a, b) => a.monthKey.localeCompare(b.monthKey));
+            const groupItems = Object.values(appData.expenses).filter(i => i.groupId === target.groupId).sort((a, b) => a.date.localeCompare(b.date));
             if (groupItems.length > 0) {
-              firstMonthKey = groupItems[0].monthKey;
               firstDateStr = groupItems[0].date;
             }
             groupItems.forEach(i => markExpenseDeleted(i.id));
           } else {
             markExpenseDeleted(editId);
           }
+          const firstMonthKey = getTargetMonthKey(firstDateStr, isCreditCard);
           createExpensesByType("installment", { baseMonthKey: firstMonthKey, themeId, rawAmount, desc, dateStr: firstDateStr, user, isCreditCard });
         } else if (newType === originalType) {
           ensureMonthThemes(baseMonthKey, false);
@@ -1423,6 +1435,8 @@
               Object.values(appData.expenses).forEach(item => {
                 if (item.id !== target.id && item.groupId === target.groupId && item.monthKey >= originalMonthKey) {
                   item.themeId = themeId; item.amount = rawAmount; item.isCreditCard = isCreditCard; item.user = user; item.updatedAt = now;
+                  item.monthKey = getTargetMonthKey(item.date, isCreditCard);
+                  ensureMonthThemes(item.monthKey, false);
                   item.desc = (item.type === "installment" && item.installmentInfo) ? `${baseDesc} (${item.installmentInfo})` : desc;
                 }
               });
