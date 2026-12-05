@@ -132,12 +132,13 @@
           <span class="text-[11px] text-slate-400 dark:text-zinc-400 block">Orçamento</span>
           <span id="totalBudget" class="font-semibold text-slate-700 dark:text-zinc-200">R$ 0,00</span>
         </div>
-        <div class="text-center">
-          <span class="text-[11px] text-violet-600 dark:text-violet-400 flex items-center justify-center gap-1 font-medium">
+        <button type="button" onclick="openCardInvoiceModal()" class="text-center rounded-xl p-1 -m-1 hover:bg-violet-50 dark:hover:bg-violet-950/40 transition group">
+          <span class="text-[11px] text-violet-600 dark:text-violet-400 flex items-center justify-center gap-1 font-medium group-hover:underline">
             <i data-lucide="credit-card" class="w-3 h-3"></i> Fatura Cartão
           </span>
-          <span id="totalCardSpent" class="font-semibold text-violet-700 dark:text-violet-300">R$ 0,00</span>
-        </div>
+          <span id="totalCardSpent" class="font-semibold text-violet-700 dark:text-violet-300 block">R$ 0,00</span>
+          <span id="totalCardPendingHint" class="text-[10px] text-slate-400 dark:text-zinc-500 block"></span>
+        </button>
         <div class="text-right">
           <span class="text-[11px] text-slate-400 dark:text-zinc-400 block">Total Gasto</span>
           <span id="totalSpent" class="font-semibold text-rose-600 dark:text-rose-400">R$ 0,00</span>
@@ -181,6 +182,42 @@
     </section>
 
   </main>
+
+  <!-- MODAL: DETALHAMENTO DA FATURA DO CARTÃO -->
+  <div id="cardInvoiceModal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-40 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white dark:bg-zinc-900 dark:border dark:border-zinc-800 rounded-t-3xl sm:rounded-2xl max-w-md w-full p-6 shadow-2xl max-h-[90vh] flex flex-col">
+      <div class="flex items-center justify-between mb-4 shrink-0">
+        <h3 class="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+          <i data-lucide="credit-card" class="w-5 h-5 text-violet-600 dark:text-violet-400"></i>
+          Fatura do Cartão
+        </h3>
+        <button onclick="closeCardInvoiceModal()" class="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 rounded-lg">
+          <i data-lucide="x" class="w-6 h-6"></i>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-3 gap-2 mb-4 shrink-0">
+        <div class="bg-violet-50 dark:bg-violet-950/40 border border-violet-200 dark:border-violet-900/60 p-3 rounded-xl">
+          <span class="text-[10px] font-semibold uppercase text-violet-700 dark:text-violet-300 block">Já na Fatura</span>
+          <span id="invoicePostedTotal" class="text-base font-bold text-violet-900 dark:text-white">R$ 0,00</span>
+        </div>
+        <div class="bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/50 p-3 rounded-xl">
+          <span class="text-[10px] font-semibold uppercase text-amber-700 dark:text-amber-300 block">A Lançar</span>
+          <span id="invoicePendingTotal" class="text-base font-bold text-amber-900 dark:text-amber-200">R$ 0,00</span>
+        </div>
+        <div class="bg-slate-100 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 p-3 rounded-xl">
+          <span class="text-[10px] font-semibold uppercase text-slate-500 dark:text-zinc-400 block">Total Mês</span>
+          <span id="invoiceGrandTotal" class="text-base font-bold text-slate-900 dark:text-white">R$ 0,00</span>
+        </div>
+      </div>
+
+      <p class="text-[11px] text-slate-500 dark:text-zinc-400 mb-3 shrink-0">
+        À vista e parcelados já somam na fatura. Fixos mensais entram na soma quando chega a data do lançamento.
+      </p>
+
+      <div id="cardInvoiceList" class="space-y-2 overflow-y-auto pr-1 flex-1"></div>
+    </div>
+  </div>
 
   <!-- MODAL: LANÇAR / EDITAR GASTO -->
   <div id="expenseModal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-40 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
@@ -384,6 +421,22 @@
       lazer: { name: "Lazer e Saídas", limit: 500, weeklyEnabled: true, weeklyLimit: 125, color: "#d97706", order: 3 },
       saude: { name: "Saúde e Farmácia", limit: 400, weeklyEnabled: false, weeklyLimit: 0, color: "#e11d48", order: 4 }
     };
+
+    function getTodayISO() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, "0");
+      const d = String(now.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    // REGRA DA FATURA: À vista e Parcelado já contam na fatura; Recorrente só conta quando chega a data
+    function isCardExpensePosted(exp) {
+      if (exp.type === "recurring") {
+        return exp.date <= getTodayISO();
+      }
+      return true;
+    }
 
     function initThemePreference() {
       const isDark = localStorage.getItem("casal_budget_dark") === "true";
@@ -729,6 +782,97 @@
       });
     }
 
+    // MODAL DETALHADO DA FATURA DO CARTÃO
+    function openCardInvoiceModal() {
+      const mKey = getMonthKey(currentDate);
+      const themes = appData.budgets[mKey] || {};
+      const cardExpenses = Object.values(appData.expenses || {})
+        .filter(e => e.monthKey === mKey && Boolean(e.isCreditCard));
+
+      let postedTotal = 0;
+      let pendingTotal = 0;
+
+      const postedItems = [];
+      const pendingItems = [];
+
+      cardExpenses.forEach(exp => {
+        if (isCardExpensePosted(exp)) {
+          postedTotal += Number(exp.amount);
+          postedItems.push(exp);
+        } else {
+          pendingTotal += Number(exp.amount);
+          pendingItems.push(exp);
+        }
+      });
+
+      postedItems.sort((a, b) => new Date(b.date) - new Date(a.date));
+      pendingItems.sort((a, b) => new Date(a.date) - new Date(b.date));
+
+      document.getElementById("invoicePostedTotal").innerText = formatBRL(postedTotal);
+      document.getElementById("invoicePendingTotal").innerText = formatBRL(pendingTotal);
+      document.getElementById("invoiceGrandTotal").innerText = formatBRL(postedTotal + pendingTotal);
+
+      const listEl = document.getElementById("cardInvoiceList");
+      listEl.innerHTML = "";
+
+      if (cardExpenses.length === 0) {
+        listEl.innerHTML = `<div class="p-6 text-center text-xs text-slate-400 dark:text-zinc-500">Nenhum gasto marcado como Cartão de Crédito neste mês.</div>`;
+      } else {
+        const renderGroup = (title, items, isPending) => {
+          if (items.length === 0) return;
+          const header = document.createElement("p");
+          header.className = `text-[11px] font-bold uppercase tracking-wider mt-2 mb-1 ${isPending ? "text-amber-600 dark:text-amber-400" : "text-violet-600 dark:text-violet-400"}`;
+          header.innerText = title;
+          listEl.appendChild(header);
+
+          items.forEach(exp => {
+            const theme = themes[exp.themeId] || { name: "Geral", color: "#64748b" };
+            const dateFormatted = exp.date.split("-").reverse().join("/");
+            const statusBadge = isPending
+              ? `<span class="text-[10px] bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 px-1.5 py-0.5 rounded font-semibold">Lança em ${dateFormatted}</span>`
+              : `<span class="text-[10px] bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 px-1.5 py-0.5 rounded font-semibold">Na fatura</span>`;
+
+            const typeBadge = exp.type === "installment"
+              ? `<span class="text-[10px] bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300 px-1.5 py-0.5 rounded">Parcela ${exp.installmentInfo}</span>`
+              : (exp.type === "recurring"
+                  ? `<span class="text-[10px] bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 px-1.5 py-0.5 rounded">Fixo</span>`
+                  : "");
+
+            const row = document.createElement("div");
+            row.className = "p-3 rounded-xl bg-slate-50 dark:bg-zinc-800/70 border border-slate-100 dark:border-zinc-800 flex items-center justify-between gap-2";
+            row.innerHTML = `
+              <div class="min-w-0">
+                <p class="text-xs font-semibold text-slate-800 dark:text-zinc-100 truncate">${exp.desc}</p>
+                <div class="flex flex-wrap items-center gap-1 mt-1">
+                  <span class="w-2 h-2 rounded-full" style="background-color: ${theme.color}"></span>
+                  <span class="text-[10px] text-slate-500 dark:text-zinc-400">${theme.name} • ${dateFormatted}</span>
+                  ${typeBadge}
+                  ${statusBadge}
+                </div>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <span class="text-xs font-bold text-slate-900 dark:text-white">${formatBRL(exp.amount)}</span>
+                <button onclick="closeCardInvoiceModal(); openExpenseModal(null, '${exp.id}')" class="p-1 text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400" title="Editar">
+                  <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            `;
+            listEl.appendChild(row);
+          });
+        };
+
+        renderGroup("Já contabilizado na fatura", postedItems, false);
+        renderGroup("Recorrentes aguardando data de lançamento", pendingItems, true);
+      }
+
+      document.getElementById("cardInvoiceModal").classList.remove("hidden");
+      lucide.createIcons();
+    }
+
+    function closeCardInvoiceModal() {
+      document.getElementById("cardInvoiceModal").classList.add("hidden");
+    }
+
     function render() {
       const mKey = getMonthKey(currentDate);
       const monthName = currentDate.toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
@@ -740,9 +884,16 @@
 
       let totalBudget = 0;
       let totalSpent = 0;
-      let totalCardSpent = allExpenses
-        .filter(e => Boolean(e.isCreditCard))
-        .reduce((acc, cur) => acc + Number(cur.amount), 0);
+
+      // Calcula fatura do cartão: À vista + Parcelado + Recorrentes com data <= hoje
+      let totalCardPosted = 0;
+      let totalCardPending = 0;
+      allExpenses.forEach(e => {
+        if (Boolean(e.isCreditCard)) {
+          if (isCardExpensePosted(e)) totalCardPosted += Number(e.amount);
+          else totalCardPending += Number(e.amount);
+        }
+      });
 
       const grid = document.getElementById("themesGrid");
       grid.innerHTML = "";
@@ -854,7 +1005,10 @@
 
       const totalRemaining = totalBudget - totalSpent;
       document.getElementById("totalBudget").innerText = formatBRL(totalBudget);
-      document.getElementById("totalCardSpent").innerText = formatBRL(totalCardSpent);
+      document.getElementById("totalCardSpent").innerText = formatBRL(totalCardPosted);
+      document.getElementById("totalCardPendingHint").innerText = totalCardPending > 0
+        ? `+ ${formatBRL(totalCardPending)} a lançar`
+        : "ver detalhes";
       document.getElementById("totalSpent").innerText = formatBRL(totalSpent);
       const remEl = document.getElementById("totalRemaining");
       remEl.innerText = formatBRL(totalRemaining);
@@ -899,7 +1053,8 @@
 
         let cardBadge = "";
         if (exp.isCreditCard) {
-          cardBadge = `<span class="text-[10px] bg-violet-100 dark:bg-violet-950 text-violet-800 dark:text-violet-300 px-1.5 py-0.5 rounded font-semibold">Cartão</span>`;
+          const pendingText = !isCardExpensePosted(exp) ? " (a lançar)" : "";
+          cardBadge = `<span class="text-[10px] bg-violet-100 dark:bg-violet-950 text-violet-800 dark:text-violet-300 px-1.5 py-0.5 rounded font-semibold">Cartão${pendingText}</span>`;
         }
 
         let typeTag = "";
