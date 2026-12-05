@@ -6,7 +6,9 @@
   <title>Controle Mensal e Semanal Compartilhado</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
-    tailwind.config = { darkMode: 'class' }
+    tailwind.config = {
+      darkMode: 'class'
+    }
   </script>
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
@@ -86,7 +88,7 @@
           <button onclick="toggleDarkMode()" id="themeToggleBtn" class="p-2 bg-white/15 dark:bg-zinc-800 hover:bg-white/25 dark:hover:bg-zinc-700 rounded-xl transition" title="Alternar Fundo Preto/Claro">
             <i data-lucide="moon" class="w-4 h-4"></i>
           </button>
-          <button onclick="syncFromCloud(true)" id="syncBtn" class="p-2 bg-white/15 dark:bg-zinc-800 hover:bg-white/25 dark:hover:bg-zinc-700 rounded-xl transition flex items-center gap-1 text-xs font-medium" title="Puxar dados da planilha">
+          <button onclick="syncFromCloud(true)" id="syncBtn" class="p-2 bg-white/15 dark:bg-zinc-800 hover:bg-white/25 dark:hover:bg-zinc-700 rounded-xl transition flex items-center gap-1 text-xs font-medium" title="Atualizar dados">
             <i data-lucide="refresh-cw" class="w-4 h-4"></i>
           </button>
           <button onclick="openSetup()" class="p-2 bg-white/15 dark:bg-zinc-800 hover:bg-white/25 dark:hover:bg-zinc-700 rounded-xl transition" title="Configurações">
@@ -101,7 +103,7 @@
           <i data-lucide="chevron-left" class="w-5 h-5"></i>
         </button>
         <div class="text-center">
-          <span id="currentMonthLabel" class="font-bold text-lg capitalize tracking-wide">Dezembro 2026</span>
+          <span id="currentMonthLabel" class="font-bold text-lg capitalize tracking-wide">Novembro 2026</span>
           <span id="syncStatusText" class="block text-[11px] font-medium text-emerald-200 min-h-[16px]"></span>
         </div>
         <button onclick="changeMonth(1)" class="p-2 hover:bg-white/20 dark:hover:bg-zinc-800 rounded-xl transition">
@@ -185,15 +187,9 @@
       </div>
 
       <form onsubmit="submitExpense(event)" class="space-y-4">
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-semibold text-slate-500 dark:text-zinc-400 uppercase mb-1">Tema</label>
-            <select id="expTheme" required class="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-800 font-semibold text-sm text-slate-800 dark:text-white outline-none focus:border-indigo-500"></select>
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-indigo-600 dark:text-indigo-400 uppercase mb-1">Mês de Cobrança</label>
-            <input id="expBillingMonth" type="month" required class="w-full px-3 py-2.5 rounded-xl border border-indigo-200 dark:border-indigo-900/60 bg-indigo-50/60 dark:bg-indigo-950/40 font-semibold text-sm text-indigo-950 dark:text-indigo-200 outline-none focus:border-indigo-500" />
-          </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 dark:text-zinc-400 uppercase mb-1">Tema</label>
+          <select id="expTheme" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-800 font-semibold text-slate-800 dark:text-white outline-none focus:border-indigo-500"></select>
         </div>
 
         <div class="grid grid-cols-2 gap-3">
@@ -202,18 +198,9 @@
             <input id="expAmount" type="number" step="0.01" min="0.01" required placeholder="0,00" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 dark:bg-zinc-800 text-lg font-bold text-slate-900 dark:text-white outline-none focus:border-indigo-500" />
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-500 dark:text-zinc-400 uppercase mb-1">Data Real da Compra</label>
+            <label class="block text-xs font-semibold text-slate-500 dark:text-zinc-400 uppercase mb-1">Data</label>
             <input id="expDate" type="date" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 dark:bg-zinc-800 text-sm font-medium text-slate-800 dark:text-white outline-none focus:border-indigo-500" />
           </div>
-        </div>
-
-        <!-- OPÇÃO CARTÃO DE CRÉDITO -->
-        <div class="bg-slate-50 dark:bg-zinc-800/70 p-3 rounded-xl border border-slate-200 dark:border-zinc-700 flex items-center justify-between">
-          <label for="expIsCreditCard" class="text-xs font-bold text-slate-800 dark:text-zinc-100 flex items-center gap-2 cursor-pointer">
-            <i data-lucide="credit-card" class="w-4 h-4 text-indigo-600 dark:text-indigo-400"></i>
-            Compra no Cartão de Crédito
-          </label>
-          <input id="expIsCreditCard" type="checkbox" class="w-4 h-4 accent-indigo-600 rounded cursor-pointer" />
         </div>
 
         <div>
@@ -259,7 +246,7 @@
 
           <div id="recurringOptions" class="hidden pt-2 border-t border-slate-200 dark:border-zinc-700">
             <p class="text-xs text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/60 p-2 rounded-lg">
-              Este valor será lançado automaticamente neste mês de cobrança e nos próximos 11 meses como custo fixo.
+              Este valor será lançado automaticamente neste mês e nos próximos 11 meses como custo fixo.
             </p>
           </div>
         </div>
@@ -307,9 +294,9 @@
           </div>
         </div>
 
-        <!-- ESCOPO DA ALTERAÇÃO OU EXCLUSÃO -->
+        <!-- ESCOPO DA ALTERAÇÃO -->
         <div id="themeScopeBox" class="bg-indigo-50 dark:bg-indigo-950/40 p-3.5 rounded-xl border border-indigo-200 dark:border-indigo-900/60 space-y-2">
-          <label class="block text-xs font-bold text-indigo-950 dark:text-indigo-200">Aplicar alteração ou exclusão em:</label>
+          <label class="block text-xs font-bold text-indigo-950 dark:text-indigo-200">Aplicar este orçamento em:</label>
           <label class="flex items-center gap-2 text-xs font-medium text-slate-800 dark:text-zinc-200 cursor-pointer">
             <input type="radio" name="themeScope" value="current" checked class="accent-indigo-600 w-4 h-4" />
             <span>Apenas neste mês</span>
@@ -352,8 +339,6 @@
     let selectedWeekByTheme = {};
     let sortableInstance = null;
     let isSaving = false;
-    let cloudLoadedOnce = false; // TRAVA DE SEGURANÇA: impede salvar antes de ler a planilha!
-
     let appData = {
       updatedAt: 0,
       themeOrder: [],
@@ -369,39 +354,11 @@
       saude: { name: "Saúde e Farmácia", limit: 400, weeklyEnabled: false, weeklyLimit: 0, color: "#e11d48", order: 4 }
     };
 
-    // RECUPERA DADOS LOCAIS DE QUALQUER VERSÃO ANTERIOR SEM PERDER NADA
-    function loadAnyLocalBackup() {
-      const keys = [
-        "casal_budget_data_safe",
-        "casal_budget_data_v14",
-        "casal_budget_data_v13",
-        "casal_budget_data_v12",
-        "casal_budget_data_v11",
-        "casal_budget_data_v10",
-        "casal_budget_data_v9",
-        "casal_budget_data_v8",
-        "casal_budget_data_v7"
-      ];
-      let best = null;
-      for (const k of keys) {
-        try {
-          const raw = localStorage.getItem(k);
-          if (raw) {
-            const parsed = JSON.parse(raw);
-            if (parsed && parsed.budgets && Object.keys(parsed.budgets).length > 0) {
-              if (!best || (parsed.updatedAt || 0) > (best.updatedAt || 0)) {
-                best = parsed;
-              }
-            }
-          }
-        } catch (e) {}
-      }
-      return best;
-    }
-
     function initThemePreference() {
       const isDark = localStorage.getItem("casal_budget_dark") === "true";
-      if (isDark) document.documentElement.classList.add("dark");
+      if (isDark) {
+        document.documentElement.classList.add("dark");
+      }
       updateThemeIcon();
     }
 
@@ -428,11 +385,6 @@
       return 4;
     }
 
-    function getEffectiveExpenseWeek(exp) {
-      if (exp.billingWeek) return Number(exp.billingWeek);
-      return getWeekOfMonth(exp.date);
-    }
-
     function getCurrentActiveWeek(mKey) {
       const now = new Date();
       const nowKey = getMonthKey(now);
@@ -457,14 +409,11 @@
     }
 
     function getConfig() {
-      const cfgKeys = ["casal_budget_cfg_safe", "casal_budget_cfg_v14", "casal_budget_cfg_v13", "casal_budget_cfg_v12", "casal_budget_cfg_v11", "casal_budget_cfg_v10"];
-      for (const k of cfgKeys) {
-        const raw = localStorage.getItem(k);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          parsed.scriptUrl = (parsed.scriptUrl && parsed.scriptUrl.trim()) ? parsed.scriptUrl.trim() : DEFAULT_SCRIPT_URL;
-          return parsed;
-        }
+      const raw = localStorage.getItem("casal_budget_cfg_v11") || localStorage.getItem("casal_budget_cfg_v10") || localStorage.getItem("casal_budget_cfg_v9");
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        parsed.scriptUrl = (parsed.scriptUrl && parsed.scriptUrl.trim()) ? parsed.scriptUrl.trim() : DEFAULT_SCRIPT_URL;
+        return parsed;
       }
       return null;
     }
@@ -476,7 +425,7 @@
       const scriptUrl = document.getElementById("cfgScriptUrl").value.trim() || DEFAULT_SCRIPT_URL;
 
       const cfg = { user1, user2, activeUser, scriptUrl };
-      localStorage.setItem("casal_budget_cfg_safe", JSON.stringify(cfg));
+      localStorage.setItem("casal_budget_cfg_v11", JSON.stringify(cfg));
       document.getElementById("setupModal").classList.add("hidden");
       initApp();
     }
@@ -503,7 +452,7 @@
       const cfg = getConfig();
       if (!cfg) return;
       cfg.activeUser = cfg.activeUser === "user1" ? "user2" : "user1";
-      localStorage.setItem("casal_budget_cfg_safe", JSON.stringify(cfg));
+      localStorage.setItem("casal_budget_cfg_v11", JSON.stringify(cfg));
       updateUserHeader();
     }
 
@@ -520,13 +469,10 @@
       el.className = `block text-[11px] font-medium min-h-[16px] ${isError ? "text-amber-300" : "text-emerald-300"}`;
     }
 
-    // SALVAMENTO SEGURO: SÓ GRAVA NA PLANILHA APÓS CONFIRMAR LEITURA INICIAL
-    async function saveData(forceUpload = true) {
+    async function saveData() {
       appData.updatedAt = Date.now();
-      localStorage.setItem("casal_budget_data_safe", JSON.stringify(appData));
+      localStorage.setItem("casal_budget_data_v11", JSON.stringify(appData));
       render();
-
-      if (!forceUpload || !cloudLoadedOnce) return;
 
       const cfg = getConfig();
       const targetUrl = (cfg && cfg.scriptUrl) ? cfg.scriptUrl : DEFAULT_SCRIPT_URL;
@@ -551,19 +497,18 @@
       }
     }
 
-    // LEITURA PRIORIZANDO SEMPRE O QUE ESTÁ NA PLANILHA GOOGLE
     async function syncFromCloud(showFeedback = false) {
       if (isSaving) return;
 
-      const localBackup = loadAnyLocalBackup();
-      if (localBackup && (!appData.budgets || Object.keys(appData.budgets).length === 0)) {
-        appData = localBackup;
+      const localRaw = localStorage.getItem("casal_budget_data_v11") || localStorage.getItem("casal_budget_data_v10") || localStorage.getItem("casal_budget_data_v9");
+      if (localRaw && (!appData.budgets || Object.keys(appData.budgets).length === 0)) {
+        appData = JSON.parse(localRaw);
       }
 
       const cfg = getConfig();
       const targetUrl = (cfg && cfg.scriptUrl) ? cfg.scriptUrl : DEFAULT_SCRIPT_URL;
 
-      if (showFeedback) setStatus("Buscando dados da planilha...");
+      if (showFeedback) setStatus("Buscando dados...");
       try {
         const res = await fetch(targetUrl, {
           method: "GET",
@@ -580,28 +525,25 @@
           throw new Error("A célula A1 não contém JSON válido");
         }
 
-        cloudLoadedOnce = true;
+        const cloudHasBudgets = cloudData && cloudData.budgets && Object.keys(cloudData.budgets).length > 0;
+        const localHasBudgets = appData && appData.budgets && Object.keys(appData.budgets).length > 0;
 
-        const cloudHasData = cloudData && cloudData.budgets && Object.keys(cloudData.budgets).length > 0;
-        const localHasData = appData && appData.budgets && Object.keys(appData.budgets).length > 0;
-
-        if (cloudHasData) {
-          // A planilha sempre prevalece se tiver dados mais recentes ou se o local estiver vazio
-          if (!localHasData || (cloudData.updatedAt || 0) >= (appData.updatedAt || 0)) {
+        if (cloudHasBudgets) {
+          if (!localHasBudgets || (cloudData.updatedAt || 0) >= (appData.updatedAt || 0)) {
             appData = {
               updatedAt: cloudData.updatedAt || Date.now(),
               themeOrder: cloudData.themeOrder || appData.themeOrder || [],
               budgets: cloudData.budgets || {},
               expenses: cloudData.expenses || {}
             };
-            localStorage.setItem("casal_budget_data_safe", JSON.stringify(appData));
+            localStorage.setItem("casal_budget_data_v11", JSON.stringify(appData));
+          } else {
+            await saveData();
           }
-        } else if (localHasData) {
-          // Planilha estava vazia ({}), mas havia backup local: restaura para a planilha
-          await saveData(true);
+        } else if (localHasBudgets) {
+          await saveData();
         } else {
-          // Ambos realmente vazios: cria apenas o mês atual em memória sem sobrescrever nada
-          ensureMonthThemes(getMonthKey(currentDate), false);
+          ensureMonthThemes(getMonthKey(currentDate), true);
         }
 
         ensureMonthThemes(getMonthKey(currentDate), false);
@@ -614,7 +556,7 @@
         console.error("Erro ao sincronizar:", err);
         ensureMonthThemes(getMonthKey(currentDate), false);
         render();
-        if (showFeedback) setStatus("Falha na conexão (usando cache local)", true);
+        if (showFeedback) setStatus("Falha: " + err.message, true);
       }
     }
 
@@ -650,7 +592,7 @@
       return Number(val || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
     }
 
-    function ensureMonthThemes(mKey, shouldSave = false) {
+    function ensureMonthThemes(mKey, shouldSave = true) {
       if (!appData.budgets) appData.budgets = {};
       if (!appData.budgets[mKey]) {
         const prevKey = addMonthsToKey(mKey, -1);
@@ -659,14 +601,13 @@
         } else {
           appData.budgets[mKey] = JSON.parse(JSON.stringify(DEFAULT_THEMES));
         }
-        if (shouldSave) saveData(true);
+        if (shouldSave) saveData();
       }
     }
 
-    // TROCAR DE MÊS NUNCA SOBRESCREVE A PLANILHA SOZINHO
     function changeMonth(delta) {
       currentDate = new Date(currentDate.getFullYear(), currentDate.getMonth() + delta, 1);
-      ensureMonthThemes(getMonthKey(currentDate), false);
+      ensureMonthThemes(getMonthKey(currentDate), true);
       render();
     }
 
@@ -679,7 +620,7 @@
       }
       if (confirm("Deseja substituir os limites dos temas deste mês pelos valores do mês anterior?")) {
         appData.budgets[mKey] = JSON.parse(JSON.stringify(appData.budgets[prevKey]));
-        saveData(true);
+        saveData();
       }
     }
 
@@ -703,6 +644,7 @@
       });
     }
 
+    // MOVER TEMA COM CLIQUE (PARA COMPUTADOR E CELULAR)
     function moveTheme(themeId, direction) {
       const mKey = getMonthKey(currentDate);
       const themes = appData.budgets[mKey] || {};
@@ -713,6 +655,7 @@
       const targetIdx = idx + direction;
       if (targetIdx < 0 || targetIdx >= orderedIds.length) return;
 
+      // Troca de posição
       [orderedIds[idx], orderedIds[targetIdx]] = [orderedIds[targetIdx], orderedIds[idx]];
 
       appData.themeOrder = orderedIds;
@@ -722,7 +665,7 @@
         }
       });
 
-      saveData(true);
+      saveData();
     }
 
     function initSortableThemes() {
@@ -752,7 +695,7 @@
               appData.budgets[mKey][id].order = idx;
             }
           });
-          saveData(true);
+          saveData();
         }
       });
     }
@@ -789,7 +732,7 @@
         if (theme.weeklyEnabled) {
           const activeWeek = selectedWeekByTheme[tId] || getCurrentActiveWeek(mKey);
           const weekLimit = Number(theme.weeklyLimit) > 0 ? Number(theme.weeklyLimit) : (limit / 4);
-          const weekExpenses = themeExpenses.filter(e => getEffectiveExpenseWeek(e) === activeWeek);
+          const weekExpenses = themeExpenses.filter(e => getWeekOfMonth(e.date) === activeWeek);
           const weekSpent = weekExpenses.reduce((acc, cur) => acc + Number(cur.amount), 0);
           const weekRemaining = weekLimit - weekSpent;
 
@@ -919,12 +862,7 @@
           ? "bg-purple-100 dark:bg-purple-950 text-purple-700 dark:text-purple-300"
           : "bg-sky-100 dark:bg-sky-950 text-sky-700 dark:text-sky-300";
         const dateFormatted = exp.date.split("-").reverse().join("/");
-        const weekNum = getEffectiveExpenseWeek(exp);
-
-        let cardBadge = "";
-        if (exp.isCreditCard) {
-          cardBadge = `<span class="text-[10px] bg-violet-100 dark:bg-violet-950 text-violet-800 dark:text-violet-300 px-1.5 py-0.5 rounded font-semibold">Cartão</span>`;
-        }
+        const weekNum = getWeekOfMonth(exp.date);
 
         let typeTag = "";
         if (exp.type === "installment") {
@@ -941,10 +879,9 @@
             <div class="min-w-0">
               <p class="font-semibold text-slate-800 dark:text-zinc-100 text-sm truncate">${exp.desc}</p>
               <div class="flex flex-wrap items-center gap-1.5 mt-1">
-                <span class="text-xs text-slate-400 dark:text-zinc-500">Compra: ${dateFormatted} (Sem ${weekNum})</span>
+                <span class="text-xs text-slate-400 dark:text-zinc-500">${dateFormatted} (Sem ${weekNum})</span>
                 <span class="text-[10px] px-2 py-0.5 rounded-full font-semibold ${userBadgeClass}">${userName}</span>
                 <span class="text-[10px] bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300 px-1.5 py-0.5 rounded font-medium">${theme.name}</span>
-                ${cardBadge}
                 ${typeTag}
               </div>
             </div>
@@ -1006,15 +943,14 @@
         <option value="user2" ${cfg.activeUser === "user2" ? "selected" : ""}>${cfg.user2}</option>
       `;
 
-      document.getElementById("expBillingMonth").value = mKey;
-
       const today = new Date();
-      const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+      const defaultDate = (today.getFullYear() === currentDate.getFullYear() && today.getMonth() === currentDate.getMonth())
+        ? today.toISOString().split("T")[0]
+        : `${mKey}-01`;
 
-      document.getElementById("expDate").value = todayStr;
+      document.getElementById("expDate").value = defaultDate;
       document.getElementById("expAmount").value = "";
       document.getElementById("expDesc").value = "";
-      document.getElementById("expIsCreditCard").checked = false;
       setExpenseType("single");
       document.getElementById("expenseModal").classList.remove("hidden");
     }
@@ -1043,23 +979,19 @@
     function submitExpense(e) {
       e.preventDefault();
       const themeId = document.getElementById("expTheme").value;
-      const baseMonthKey = document.getElementById("expBillingMonth").value || getMonthKey(currentDate);
       const rawAmount = parseFloat(document.getElementById("expAmount").value);
       const dateStr = document.getElementById("expDate").value;
-      const isCreditCard = document.getElementById("expIsCreditCard").checked;
       const desc = document.getElementById("expDesc").value.trim();
       const user = document.getElementById("expUser").value;
       const type = document.getElementById("expType").value;
 
-      const purchaseMonthKey = dateStr.slice(0, 7);
-      const billingWeek = (purchaseMonthKey < baseMonthKey) ? 1 : getWeekOfMonth(dateStr);
+      const baseMonthKey = dateStr.slice(0, 7);
       const groupId = "grp_" + Date.now();
 
       if (type === "single") {
-        ensureMonthThemes(baseMonthKey, false);
         const id = "exp_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
         appData.expenses[id] = {
-          id, monthKey: baseMonthKey, themeId, amount: rawAmount, desc, date: dateStr, isCreditCard, billingWeek, user, type: "single", groupId
+          id, monthKey: baseMonthKey, themeId, amount: rawAmount, desc, date: dateStr, user, type: "single", groupId
         };
       } else if (type === "installment") {
         const count = parseInt(document.getElementById("expInstallments").value) || 2;
@@ -1071,9 +1003,17 @@
           ensureMonthThemes(targetMonth, false);
           const id = "exp_" + Date.now() + "_" + i + "_" + Math.random().toString(36).slice(2, 5);
           const itemDate = i === 0 ? dateStr : `${targetMonth}-${dateStr.slice(8, 10)}`;
-          const itemWeek = (i === 0) ? billingWeek : getWeekOfMonth(itemDate);
           appData.expenses[id] = {
-            id, monthKey: targetMonth, themeId, amount: parcelAmount, desc: `${desc} (${i + 1}/${count})`, date: itemDate, isCreditCard, billingWeek: itemWeek, user, type: "installment", installmentInfo: `${i + 1}/${count}`, groupId
+            id,
+            monthKey: targetMonth,
+            themeId,
+            amount: parcelAmount,
+            desc: `${desc} (${i + 1}/${count})`,
+            date: itemDate,
+            user,
+            type: "installment",
+            installmentInfo: `${i + 1}/${count}`,
+            groupId
           };
         }
       } else if (type === "recurring") {
@@ -1082,14 +1022,21 @@
           ensureMonthThemes(targetMonth, false);
           const id = "exp_" + Date.now() + "_" + i + "_" + Math.random().toString(36).slice(2, 5);
           const itemDate = i === 0 ? dateStr : `${targetMonth}-${dateStr.slice(8, 10)}`;
-          const itemWeek = (i === 0) ? billingWeek : getWeekOfMonth(itemDate);
           appData.expenses[id] = {
-            id, monthKey: targetMonth, themeId, amount: rawAmount, desc, date: itemDate, isCreditCard, billingWeek: itemWeek, user, type: "recurring", groupId
+            id,
+            monthKey: targetMonth,
+            themeId,
+            amount: rawAmount,
+            desc,
+            date: itemDate,
+            user,
+            type: "recurring",
+            groupId
           };
         }
       }
 
-      saveData(true);
+      saveData();
       closeExpenseModal();
     }
 
@@ -1100,7 +1047,7 @@
       if (target.type === "single") {
         if (confirm(`Excluir "${target.desc}" (${formatBRL(target.amount)})?`)) {
           delete appData.expenses[id];
-          saveData(true);
+          saveData();
         }
       } else {
         const choice = prompt(
@@ -1110,14 +1057,14 @@
         );
         if (choice === "1") {
           delete appData.expenses[id];
-          saveData(true);
+          saveData();
         } else if (choice === "2") {
           Object.values(appData.expenses).forEach(item => {
             if (item.groupId === target.groupId && item.monthKey >= target.monthKey) {
               delete appData.expenses[item.id];
             }
           });
-          saveData(true);
+          saveData();
         }
       }
     }
@@ -1218,39 +1165,23 @@
             appData.budgets[targetMKey][id] = { ...themeObj };
           }
         });
+        for (let i = 1; i <= 12; i++) {
+          const futureKey = addMonthsToKey(mKey, i);
+          ensureMonthThemes(futureKey, false);
+          appData.budgets[futureKey][id] = { ...themeObj };
+        }
       }
 
-      saveData(true);
+      saveData();
       closeThemeModal();
     }
 
     function deleteCurrentTheme() {
       const mKey = getMonthKey(currentDate);
       const editId = document.getElementById("editThemeId").value;
-      if (!editId) return;
-
-      const scopeEl = document.querySelector('input[name="themeScope"]:checked');
-      const scope = scopeEl ? scopeEl.value : "current";
-
-      const msg = scope === "future"
-        ? "Excluir este tema NESTE MÊS E EM TODOS OS PRÓXIMOS MESES?"
-        : "Excluir este tema apenas neste mês?";
-
-      if (confirm(msg)) {
+      if (editId && confirm("Excluir este tema neste mês?")) {
         delete appData.budgets[mKey][editId];
-
-        if (scope === "future") {
-          Object.keys(appData.budgets).forEach(targetMKey => {
-            if (targetMKey > mKey && appData.budgets[targetMKey]) {
-              delete appData.budgets[targetMKey][editId];
-            }
-          });
-          if (Array.isArray(appData.themeOrder)) {
-            appData.themeOrder = appData.themeOrder.filter(id => id !== editId);
-          }
-        }
-
-        saveData(true);
+        saveData();
         closeThemeModal();
       }
     }
