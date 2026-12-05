@@ -109,35 +109,48 @@
     <section class="bg-white dark:bg-zinc-900 rounded-2xl p-5 shadow-md border border-slate-100 dark:border-zinc-800">
       <div class="flex justify-between items-start mb-3">
         <div>
-          <p class="text-xs font-medium text-slate-400 dark:text-zinc-400 uppercase tracking-wider">Saldo Livre Total do Mês</p>
+          <p class="text-xs font-medium text-slate-400 dark:text-zinc-400 uppercase tracking-wider">Saldo Livre do Orçamento</p>
           <p id="totalRemaining" class="text-3xl font-bold text-slate-900 dark:text-white mt-0.5">R$ 0,00</p>
         </div>
         <button onclick="copyPreviousMonthBudgets()" class="text-xs bg-slate-100 dark:bg-zinc-800 hover:bg-slate-200 dark:hover:bg-zinc-700 text-slate-700 dark:text-zinc-200 font-medium px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition">
           <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copiar mês anterior
         </button>
       </div>
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-3 border-t border-slate-100 dark:border-zinc-800 text-sm">
+
+      <!-- LINHA 1: ORÇAMENTO vs GASTOS vs INVESTIMENTO -->
+      <div class="grid grid-cols-3 gap-2 pt-3 border-t border-slate-100 dark:border-zinc-800 text-sm">
         <div>
           <span class="text-[11px] text-slate-400 dark:text-zinc-400 block">Orçamento</span>
           <span id="totalBudget" class="font-semibold text-slate-700 dark:text-zinc-200">R$ 0,00</span>
         </div>
-        <button type="button" onclick="switchTab('incomes')" class="text-left sm:text-center rounded-xl p-1 -m-1 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 transition group">
-          <span class="text-[11px] text-emerald-600 dark:text-emerald-400 flex items-center sm:justify-center gap-1 font-medium group-hover:underline">
-            <i data-lucide="arrow-down-left" class="w-3 h-3"></i> Recebidos
+        <div class="text-center">
+          <span class="text-[11px] text-slate-400 dark:text-zinc-400 block">Total Gasto</span>
+          <span id="totalSpent" class="font-semibold text-rose-600 dark:text-rose-400">R$ 0,00</span>
+        </div>
+        <div class="text-right">
+          <span class="text-[11px] text-teal-600 dark:text-teal-400 flex items-center justify-end gap-1 font-medium">
+            <i data-lucide="trending-up" class="w-3 h-3"></i> Investido
+          </span>
+          <span id="totalInvested" class="font-semibold text-teal-700 dark:text-teal-300 block">R$ 0,00</span>
+          <span id="totalInvestedGoalHint" class="text-[10px] text-slate-400 dark:text-zinc-500 block"></span>
+        </div>
+      </div>
+
+      <!-- LINHA 2: RECEBIDOS e FATURA CARTÃO -->
+      <div class="grid grid-cols-2 gap-2 pt-3 mt-3 border-t border-slate-100 dark:border-zinc-800 text-sm">
+        <button type="button" onclick="switchTab('incomes')" class="text-left rounded-xl p-1.5 -m-1.5 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 transition group">
+          <span class="text-[11px] text-emerald-600 dark:text-emerald-400 flex items-center gap-1 font-medium group-hover:underline">
+            <i data-lucide="arrow-down-left" class="w-3 h-3"></i> Recebidos no Mês
           </span>
           <span id="totalReceived" class="font-semibold text-emerald-700 dark:text-emerald-300 block">R$ 0,00</span>
         </button>
-        <button type="button" onclick="openCardInvoiceModal()" class="text-left sm:text-center rounded-xl p-1 -m-1 hover:bg-violet-50 dark:hover:bg-violet-950/40 transition group">
-          <span class="text-[11px] text-violet-600 dark:text-violet-400 flex items-center sm:justify-center gap-1 font-medium group-hover:underline">
+        <button type="button" onclick="openCardInvoiceModal()" class="text-right rounded-xl p-1.5 -m-1.5 hover:bg-violet-50 dark:hover:bg-violet-950/40 transition group">
+          <span class="text-[11px] text-violet-600 dark:text-violet-400 flex items-center justify-end gap-1 font-medium group-hover:underline">
             <i data-lucide="credit-card" class="w-3 h-3"></i> Fatura Cartão
           </span>
           <span id="totalCardSpent" class="font-semibold text-violet-700 dark:text-violet-300 block">R$ 0,00</span>
           <span id="totalCardPendingHint" class="text-[10px] text-slate-400 dark:text-zinc-500 block"></span>
         </button>
-        <div class="text-right">
-          <span class="text-[11px] text-slate-400 dark:text-zinc-400 block">Total Gasto</span>
-          <span id="totalSpent" class="font-semibold text-rose-600 dark:text-rose-400">R$ 0,00</span>
-        </div>
       </div>
     </section>
 
@@ -308,7 +321,7 @@
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-500 dark:text-zinc-400 uppercase mb-1">Descrição</label>
-          <input id="expDesc" type="text" required placeholder="Ex: Compra semanal, Padaria, Internet..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 dark:bg-zinc-800 text-sm text-slate-900 dark:text-white outline-none focus:border-indigo-500" />
+          <input id="expDesc" type="text" required placeholder="Ex: Compra semanal, CDB, Padaria..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 dark:bg-zinc-800 text-sm text-slate-900 dark:text-white outline-none focus:border-indigo-500" />
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-500 dark:text-zinc-400 uppercase mb-1">Quem gastou / Custo de:</label>
@@ -382,12 +395,23 @@
         <input type="hidden" id="editThemeId" />
         <div>
           <label class="block text-xs font-semibold text-slate-500 dark:text-zinc-400 uppercase mb-1">Nome do Tema</label>
-          <input id="themeName" type="text" required placeholder="Ex: Mercado, Lazer, Casa..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 dark:bg-zinc-800 text-sm font-semibold dark:text-white outline-none focus:border-indigo-500" />
+          <input id="themeName" type="text" required placeholder="Ex: Mercado, Investimentos, Casa..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 dark:bg-zinc-800 text-sm font-semibold dark:text-white outline-none focus:border-indigo-500" />
         </div>
         <div>
-          <label class="block text-xs font-semibold text-slate-500 dark:text-zinc-400 uppercase mb-1">Orçamento Mensal (R$)</label>
+          <label class="block text-xs font-semibold text-slate-500 dark:text-zinc-400 uppercase mb-1">Orçamento / Meta Mensal (R$)</label>
           <input id="themeLimit" type="number" step="0.01" min="0" required placeholder="1750,00" oninput="updateWeeklyPreview()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 dark:bg-zinc-800 text-lg font-bold dark:text-white outline-none focus:border-indigo-500" />
         </div>
+
+        <div class="bg-teal-50/70 dark:bg-teal-950/30 p-3.5 rounded-xl border border-teal-200 dark:border-teal-900/60">
+          <label class="flex items-center justify-between cursor-pointer">
+            <span class="text-xs font-bold text-teal-950 dark:text-teal-200 flex items-center gap-1.5">
+              <i data-lucide="trending-up" class="w-4 h-4 text-teal-600 dark:text-teal-400"></i>
+              É Investimento (separar do orçamento)
+            </span>
+            <input id="themeIsInvestment" type="checkbox" class="w-4 h-4 accent-teal-600 rounded" />
+          </label>
+        </div>
+
         <div class="bg-slate-50 dark:bg-zinc-800/70 p-3.5 rounded-xl border border-slate-200 dark:border-zinc-700 space-y-2.5">
           <label class="flex items-center justify-between cursor-pointer">
             <span class="text-xs font-bold text-slate-800 dark:text-zinc-100 flex items-center gap-1.5">
@@ -439,17 +463,98 @@
     let selectedWeekByTheme = {};
     let sortableInstance = null;
     let isSaving = false;
+    let cloudLoadedOnce = false;
     let editingOriginalType = null;
     let editingOriginalInstallments = null;
-    let appData = { updatedAt: 0, themeOrder: [], budgets: {}, expenses: {}, incomes: {} };
+
+    let appData = {
+      updatedAt: 0,
+      themeOrder: [],
+      themeOrderUpdatedAt: 0,
+      deletedIds: {},
+      deletedBudgets: {},
+      budgets: {},
+      expenses: {},
+      incomes: {}
+    };
 
     const DEFAULT_THEMES = {
-      mercado: { name: "Mercado", limit: 1750, weeklyEnabled: true, weeklyLimit: 437.50, color: "#059669", order: 0 },
-      casa: { name: "Casa e Contas", limit: 1200, weeklyEnabled: false, weeklyLimit: 0, color: "#4f46e5", order: 1 },
-      transporte: { name: "Transporte", limit: 600, weeklyEnabled: false, weeklyLimit: 0, color: "#0284c7", order: 2 },
-      lazer: { name: "Lazer e Saídas", limit: 500, weeklyEnabled: true, weeklyLimit: 125, color: "#d97706", order: 3 },
-      saude: { name: "Saúde e Farmácia", limit: 400, weeklyEnabled: false, weeklyLimit: 0, color: "#e11d48", order: 4 }
+      mercado: { name: "Mercado", limit: 1750, weeklyEnabled: true, weeklyLimit: 437.50, isInvestment: false, color: "#059669", order: 0, updatedAt: 1 },
+      casa: { name: "Casa e Contas", limit: 1200, weeklyEnabled: false, weeklyLimit: 0, isInvestment: false, color: "#4f46e5", order: 1, updatedAt: 1 },
+      transporte: { name: "Transporte", limit: 600, weeklyEnabled: false, weeklyLimit: 0, isInvestment: false, color: "#0284c7", order: 2, updatedAt: 1 },
+      lazer: { name: "Lazer e Saídas", limit: 500, weeklyEnabled: true, weeklyLimit: 125, isInvestment: false, color: "#d97706", order: 3, updatedAt: 1 },
+      saude: { name: "Saúde e Farmácia", limit: 400, weeklyEnabled: false, weeklyLimit: 0, isInvestment: false, color: "#e11d48", order: 4, updatedAt: 1 }
     };
+
+    // --- FUNÇÕES DE MERGE SEGURO (ESPELHO DO APPS SCRIPT) ---
+    function mergeTimestamps(mapA = {}, mapB = {}) {
+      const res = { ...mapA };
+      for (const k in mapB) {
+        if (!res[k] || mapB[k] > res[k]) res[k] = mapB[k];
+      }
+      return res;
+    }
+
+    function mergeCollection(colA = {}, colB = {}, deletedMap = {}) {
+      const res = {};
+      const allKeys = new Set([...Object.keys(colA), ...Object.keys(colB)]);
+      allKeys.forEach(k => {
+        const a = colA[k], b = colB[k];
+        const delTime = deletedMap[k] || 0;
+        let chosen = null;
+        if (a && b) chosen = (b.updatedAt || 0) >= (a.updatedAt || 0) ? b : a;
+        else chosen = b || a;
+
+        if (chosen && (delTime === 0 || (chosen.updatedAt || 0) > delTime)) {
+          res[k] = chosen;
+        }
+      });
+      return res;
+    }
+
+    function mergeBudgets(budA = {}, budB = {}, deletedBudgets = {}) {
+      const res = {};
+      const allMonths = new Set([...Object.keys(budA), ...Object.keys(budB)]);
+      allMonths.forEach(m => {
+        const mA = budA[m] || {}, mB = budB[m] || {};
+        const mergedMonth = {};
+        const allThemes = new Set([...Object.keys(mA), ...Object.keys(mB)]);
+        allThemes.forEach(t => {
+          const a = mA[t], b = mB[t];
+          const delTime = deletedBudgets[`${m}__${t}`] || 0;
+          let chosen = null;
+          if (a && b) chosen = (b.updatedAt || 0) >= (a.updatedAt || 0) ? b : a;
+          else chosen = b || a;
+
+          if (chosen && (delTime === 0 || (chosen.updatedAt || 0) > delTime)) {
+            mergedMonth[t] = chosen;
+          }
+        });
+        res[m] = mergedMonth;
+      });
+      return res;
+    }
+
+    function mergeAppData(local, cloud) {
+      const deletedIds = mergeTimestamps(local.deletedIds, cloud.deletedIds);
+      const deletedBudgets = mergeTimestamps(local.deletedBudgets, cloud.deletedBudgets);
+      const localOrderTime = local.themeOrderUpdatedAt || 0;
+      const cloudOrderTime = cloud.themeOrderUpdatedAt || 0;
+      const themeOrder = (cloudOrderTime >= localOrderTime && Array.isArray(cloud.themeOrder) && cloud.themeOrder.length > 0)
+        ? cloud.themeOrder
+        : (local.themeOrder || cloud.themeOrder || []);
+
+      return {
+        updatedAt: Math.max(local.updatedAt || 0, cloud.updatedAt || 0),
+        themeOrder,
+        themeOrderUpdatedAt: Math.max(localOrderTime, cloudOrderTime),
+        deletedIds,
+        deletedBudgets,
+        budgets: mergeBudgets(local.budgets, cloud.budgets, deletedBudgets),
+        expenses: mergeCollection(local.expenses, cloud.expenses, deletedIds),
+        incomes: mergeCollection(local.incomes, cloud.incomes, deletedIds)
+      };
+    }
 
     function getTodayISO() {
       const now = new Date();
@@ -462,12 +567,8 @@
 
     function getUserBadgeInfo(userKey) {
       const cfg = getConfig() || { user1: "Fabíula", user2: "Samuel" };
-      if (userKey === "casal") {
-        return { name: "Casal", cls: "bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300" };
-      }
-      if (userKey === "user2") {
-        return { name: cfg.user2, cls: "bg-sky-100 dark:bg-sky-950 text-sky-700 dark:text-sky-300" };
-      }
+      if (userKey === "casal") return { name: "Casal", cls: "bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300" };
+      if (userKey === "user2") return { name: cfg.user2, cls: "bg-sky-100 dark:bg-sky-950 text-sky-700 dark:text-sky-300" };
       return { name: cfg.user1, cls: "bg-purple-100 dark:bg-purple-950 text-purple-700 dark:text-purple-300" };
     }
 
@@ -577,13 +678,24 @@
       el.className = `block text-[11px] font-medium min-h-[16px] ${isError ? "text-amber-300" : "text-emerald-300"}`;
     }
 
+    // SALVAMENTO SEGURO: GARANTE LEITURA INICIAL, FAZ POST COM MERGE NO SERVIDOR E ATUALIZA LOCAL
     async function saveData() {
       appData.updatedAt = Date.now();
       if (!appData.incomes) appData.incomes = {};
+      if (!appData.deletedIds) appData.deletedIds = {};
+      if (!appData.deletedBudgets) appData.deletedBudgets = {};
+
       localStorage.setItem("casal_budget_data_v11", JSON.stringify(appData));
       render();
+
       const cfg = getConfig();
       const targetUrl = (cfg && cfg.scriptUrl) ? cfg.scriptUrl : DEFAULT_SCRIPT_URL;
+
+      // Se ainda não sincronizou ao abrir, puxa e mescla antes de enviar
+      if (!cloudLoadedOnce) {
+        await syncFromCloud(false);
+      }
+
       isSaving = true;
       setStatus("Salvando na planilha...");
       try {
@@ -595,45 +707,56 @@
         setStatus("Salvo na nuvem ✓");
         setTimeout(() => setStatus(""), 2500);
       } catch (err) {
-        setStatus("Erro ao salvar: " + err.message, true);
-      } finally { isSaving = false; }
+        setStatus("Erro ao salvar (salvo no aparelho)", true);
+      } finally {
+        isSaving = false;
+      }
     }
 
+    // LEITURA SOMENTE-LEITURA + MERGE LOCAL (NUNCA SOBRESCREVE A PLANILHA)
     async function syncFromCloud(showFeedback = false) {
       if (isSaving) return;
-      const localRaw = localStorage.getItem("casal_budget_data_v11") || localStorage.getItem("casal_budget_data_v10") || localStorage.getItem("casal_budget_data_v9");
+
+      const localRaw = localStorage.getItem("casal_budget_data_v11");
       if (localRaw && (!appData.budgets || Object.keys(appData.budgets).length === 0)) {
-        appData = JSON.parse(localRaw);
-        if (!appData.incomes) appData.incomes = {};
+        const parsed = JSON.parse(localRaw);
+        appData = {
+          updatedAt: parsed.updatedAt || 0,
+          themeOrder: parsed.themeOrder || [],
+          themeOrderUpdatedAt: parsed.themeOrderUpdatedAt || 0,
+          deletedIds: parsed.deletedIds || {},
+          deletedBudgets: parsed.deletedBudgets || {},
+          budgets: parsed.budgets || {},
+          expenses: parsed.expenses || {},
+          incomes: parsed.incomes || {}
+        };
       }
+
       const cfg = getConfig();
       const targetUrl = (cfg && cfg.scriptUrl) ? cfg.scriptUrl : DEFAULT_SCRIPT_URL;
-      if (showFeedback) setStatus("Buscando dados...");
+
+      if (showFeedback) setStatus("Sincronizando...");
       try {
         const res = await fetch(targetUrl, { method: "GET", credentials: "omit", cache: "no-store", redirect: "follow" });
         const cloudData = JSON.parse(await res.text());
-        const cloudHasBudgets = cloudData && cloudData.budgets && Object.keys(cloudData.budgets).length > 0;
-        const localHasBudgets = appData && appData.budgets && Object.keys(appData.budgets).length > 0;
-        if (cloudHasBudgets) {
-          if (!localHasBudgets || (cloudData.updatedAt || 0) >= (appData.updatedAt || 0)) {
-            appData = {
-              updatedAt: cloudData.updatedAt || Date.now(),
-              themeOrder: cloudData.themeOrder || appData.themeOrder || [],
-              budgets: cloudData.budgets || {},
-              expenses: cloudData.expenses || {},
-              incomes: cloudData.incomes || {}
-            };
-            localStorage.setItem("casal_budget_data_v11", JSON.stringify(appData));
-          } else { await saveData(); }
-        } else if (localHasBudgets) { await saveData(); }
-        else { ensureMonthThemes(getMonthKey(currentDate), true); }
+        cloudLoadedOnce = true;
+
+        const cloudHasData = cloudData && cloudData.budgets && Object.keys(cloudData.budgets).length > 0;
+        if (cloudHasData) {
+          appData = mergeAppData(appData, cloudData);
+          localStorage.setItem("casal_budget_data_v11", JSON.stringify(appData));
+        }
+
         ensureMonthThemes(getMonthKey(currentDate), false);
         render();
-        if (showFeedback) { setStatus("Sincronizado ✓"); setTimeout(() => setStatus(""), 2000); }
+        if (showFeedback) {
+          setStatus("Sincronizado ✓");
+          setTimeout(() => setStatus(""), 2000);
+        }
       } catch (err) {
         ensureMonthThemes(getMonthKey(currentDate), false);
         render();
-        if (showFeedback) setStatus("Falha: " + err.message, true);
+        if (showFeedback) setStatus("Sem conexão (modo local)", true);
       }
     }
 
@@ -662,7 +785,7 @@
       return Number(val || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
     }
 
-    function ensureMonthThemes(mKey, shouldSave = true) {
+    function ensureMonthThemes(mKey, shouldSave = false) {
       if (!appData.budgets) appData.budgets = {};
       if (!appData.budgets[mKey]) {
         const prevKey = addMonthsToKey(mKey, -1);
@@ -673,9 +796,10 @@
       }
     }
 
+    // TROCAR DE MÊS NUNCA DISPARA SALVAMENTO AUTOMÁTICO
     function changeMonth(delta) {
       currentDate = new Date(currentDate.getFullYear(), currentDate.getMonth() + delta, 1);
-      ensureMonthThemes(getMonthKey(currentDate), true);
+      ensureMonthThemes(getMonthKey(currentDate), false);
       render();
     }
 
@@ -684,7 +808,10 @@
       const prevKey = addMonthsToKey(mKey, -1);
       if (!appData.budgets[prevKey]) return alert("Não há orçamento cadastrado no mês anterior para copiar.");
       if (confirm("Deseja substituir os limites dos temas deste mês pelos valores do mês anterior?")) {
-        appData.budgets[mKey] = JSON.parse(JSON.stringify(appData.budgets[prevKey]));
+        const now = Date.now();
+        const copied = JSON.parse(JSON.stringify(appData.budgets[prevKey]));
+        Object.keys(copied).forEach(tId => { copied[tId].updatedAt = now; });
+        appData.budgets[mKey] = copied;
         saveData();
       }
     }
@@ -715,7 +842,13 @@
       if (idx === -1 || targetIdx < 0 || targetIdx >= orderedIds.length) return;
       [orderedIds[idx], orderedIds[targetIdx]] = [orderedIds[targetIdx], orderedIds[idx]];
       appData.themeOrder = orderedIds;
-      orderedIds.forEach((id, i) => { if (appData.budgets[mKey][id]) appData.budgets[mKey][id].order = i; });
+      appData.themeOrderUpdatedAt = Date.now();
+      orderedIds.forEach((id, i) => {
+        if (appData.budgets[mKey][id]) {
+          appData.budgets[mKey][id].order = i;
+          appData.budgets[mKey][id].updatedAt = Date.now();
+        }
+      });
       saveData();
     }
 
@@ -730,7 +863,13 @@
           const mKey = getMonthKey(currentDate);
           const newOrder = Array.from(grid.querySelectorAll("[data-theme-id]")).map(c => c.getAttribute("data-theme-id"));
           appData.themeOrder = newOrder;
-          newOrder.forEach((id, idx) => { if (appData.budgets[mKey]?.[id]) appData.budgets[mKey][id].order = idx; });
+          appData.themeOrderUpdatedAt = Date.now();
+          newOrder.forEach((id, idx) => {
+            if (appData.budgets[mKey]?.[id]) {
+              appData.budgets[mKey][id].order = idx;
+              appData.budgets[mKey][id].updatedAt = Date.now();
+            }
+          });
           saveData();
         }
       });
@@ -811,7 +950,10 @@
       const allExpenses = Object.values(appData.expenses || {}).filter(e => e.monthKey === mKey);
       const allIncomes = Object.values(appData.incomes || {}).filter(i => i.monthKey === mKey);
 
-      let totalBudget = 0, totalSpent = 0, totalCardPosted = 0, totalCardPending = 0;
+      let totalBudget = 0, totalSpent = 0;
+      let totalInvGoal = 0, totalInvSpent = 0;
+      let totalCardPosted = 0, totalCardPending = 0;
+
       allExpenses.forEach(e => {
         if (Boolean(e.isCreditCard)) {
           if (isCardExpensePosted(e)) totalCardPosted += Number(e.amount);
@@ -829,7 +971,10 @@
         const spent = themeExpenses.reduce((acc, cur) => acc + Number(cur.amount), 0);
         const limit = Number(theme.limit);
         const remaining = limit - spent;
-        totalBudget += limit; totalSpent += spent;
+        const isInv = Boolean(theme.isInvestment);
+
+        if (isInv) { totalInvGoal += limit; totalInvSpent += spent; }
+        else { totalBudget += limit; totalSpent += spent; }
 
         const pctRem = limit > 0 ? (remaining / limit) * 100 : 0;
         const pctUsed = limit > 0 ? Math.min(100, Math.max(0, (spent / limit) * 100)) : 100;
@@ -864,6 +1009,26 @@
             </div>`;
         }
 
+        const bodyHtml = isInv
+          ? `
+            <div class="cursor-pointer" onclick="filterHistoryByTheme('${tId}')">
+              <p class="text-xs text-teal-600 dark:text-teal-400 font-medium">Investido no mês</p>
+              <p class="text-2xl font-bold text-teal-700 dark:text-teal-300">${formatBRL(spent)}</p>
+              <p class="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">Meta: ${formatBRL(limit)} ${remaining > 0 ? `(faltam ${formatBRL(remaining)})` : '(meta atingida ✓)'}</p>
+              <div class="w-full h-2.5 bg-slate-100 dark:bg-zinc-800 rounded-full overflow-hidden mt-3">
+                <div class="h-full bg-teal-500 transition-all duration-300" style="width: ${pctUsed}%"></div>
+              </div>
+            </div>`
+          : `
+            <div class="cursor-pointer" onclick="filterHistoryByTheme('${tId}')">
+              <p class="text-xs text-slate-400 dark:text-zinc-400">Saldo restante no mês</p>
+              <p class="text-2xl font-bold ${remaining < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-900 dark:text-white'}">${formatBRL(remaining)}</p>
+              <p class="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">Gasto ${formatBRL(spent)} de ${formatBRL(limit)}</p>
+              <div class="w-full h-2.5 bg-slate-100 dark:bg-zinc-800 rounded-full overflow-hidden mt-3">
+                <div class="h-full ${getBarColor(pctRem)} transition-all duration-300" style="width: ${100 - pctUsed}%"></div>
+              </div>
+            </div>`;
+
         const card = document.createElement("div");
         card.setAttribute("data-theme-id", tId);
         card.className = "bg-white dark:bg-zinc-900 rounded-2xl p-4 shadow-sm border border-slate-100 dark:border-zinc-800 flex flex-col justify-between hover:shadow-md transition";
@@ -875,6 +1040,7 @@
                 <div class="flex items-center gap-2 cursor-pointer truncate" onclick="filterHistoryByTheme('${tId}')">
                   <span class="w-3 h-3 rounded-full shrink-0" style="background-color: ${theme.color}"></span>
                   <h3 class="font-bold text-slate-800 dark:text-white text-base truncate">${theme.name}</h3>
+                  ${isInv ? `<span class="text-[9px] uppercase px-1.5 py-0.5 rounded bg-teal-50 dark:bg-teal-950 text-teal-700 dark:text-teal-300 font-bold shrink-0">Investimento</span>` : ""}
                   ${theme.weeklyEnabled ? `<span class="text-[9px] uppercase px-1.5 py-0.5 rounded bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-300 font-bold shrink-0">Semanal</span>` : ""}
                 </div>
               </div>
@@ -884,34 +1050,30 @@
                 <button type="button" onclick="openThemeModal('${tId}')" class="text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 p-1"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
               </div>
             </div>
-            <div class="cursor-pointer" onclick="filterHistoryByTheme('${tId}')">
-              <p class="text-xs text-slate-400 dark:text-zinc-400">Saldo restante no mês</p>
-              <p class="text-2xl font-bold ${remaining < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-900 dark:text-white'}">${formatBRL(remaining)}</p>
-              <p class="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">Gasto ${formatBRL(spent)} de ${formatBRL(limit)}</p>
-              <div class="w-full h-2.5 bg-slate-100 dark:bg-zinc-800 rounded-full overflow-hidden mt-3">
-                <div class="h-full ${getBarColor(pctRem)} transition-all duration-300" style="width: ${100 - pctUsed}%"></div>
-              </div>
-            </div>
+            ${bodyHtml}
             ${weeklyHtml}
           </div>
-          <button onclick="openExpenseModal('${tId}')" class="mt-4 w-full py-2.5 bg-slate-50 dark:bg-zinc-800 hover:bg-indigo-50 dark:hover:bg-zinc-700 text-indigo-700 dark:text-indigo-300 font-semibold text-xs rounded-xl border border-slate-200 dark:border-zinc-700 flex items-center justify-center gap-1.5 transition">
-            <i data-lucide="plus-circle" class="w-4 h-4"></i> Lançar Gasto
+          <button onclick="openExpenseModal('${tId}')" class="mt-4 w-full py-2.5 bg-slate-50 dark:bg-zinc-800 hover:bg-indigo-50 dark:hover:bg-zinc-700 ${isInv ? 'text-teal-700 dark:text-teal-300' : 'text-indigo-700 dark:text-indigo-300'} font-semibold text-xs rounded-xl border border-slate-200 dark:border-zinc-700 flex items-center justify-center gap-1.5 transition">
+            <i data-lucide="plus-circle" class="w-4 h-4"></i> ${isInv ? 'Lançar Aporte' : 'Lançar Gasto'}
           </button>`;
         grid.appendChild(card);
       });
 
       const totalRemaining = totalBudget - totalSpent;
       document.getElementById("totalBudget").innerText = formatBRL(totalBudget);
+      document.getElementById("totalSpent").innerText = formatBRL(totalSpent);
+      document.getElementById("totalInvested").innerText = formatBRL(totalInvSpent);
+      document.getElementById("totalInvestedGoalHint").innerText = totalInvGoal > 0 ? `meta ${formatBRL(totalInvGoal)}` : "";
       document.getElementById("totalReceived").innerText = formatBRL(totalReceived);
       document.getElementById("totalCardSpent").innerText = formatBRL(totalCardPosted);
       document.getElementById("totalCardPendingHint").innerText = totalCardPending > 0 ? `+ ${formatBRL(totalCardPending)} a lançar` : "ver detalhes";
-      document.getElementById("totalSpent").innerText = formatBRL(totalSpent);
+
       const remEl = document.getElementById("totalRemaining");
       remEl.innerText = formatBRL(totalRemaining);
       remEl.className = `text-3xl font-bold mt-0.5 ${totalRemaining < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-900 dark:text-white'}`;
 
       renderExpensesList(allExpenses, themes);
-      renderIncomesList(allIncomes, totalSpent);
+      renderIncomesList(allIncomes, totalSpent + totalInvSpent);
       lucide.createIcons();
       initSortableThemes();
     }
@@ -965,7 +1127,7 @@
       });
     }
 
-    function renderIncomesList(allIncomes, totalSpent) {
+    function renderIncomesList(allIncomes, totalOutflow) {
       const cfg = getConfig() || { user1: "Fabíula", user2: "Samuel" };
       document.getElementById("incUser1Label").innerText = cfg.user1;
       document.getElementById("incUser2Label").innerText = cfg.user2;
@@ -973,7 +1135,7 @@
       const u1Total = allIncomes.filter(i => i.user === "user1").reduce((a, c) => a + Number(c.amount), 0);
       const u2Total = allIncomes.filter(i => i.user === "user2").reduce((a, c) => a + Number(c.amount), 0);
       const totalInc = allIncomes.reduce((a, c) => a + Number(c.amount), 0);
-      const cashBalance = totalInc - totalSpent;
+      const cashBalance = totalInc - totalOutflow;
 
       document.getElementById("incUser1Total").innerText = formatBRL(u1Total);
       document.getElementById("incUser2Total").innerText = formatBRL(u2Total);
@@ -1029,16 +1191,11 @@
 
     function filterHistoryByTheme(themeId) { selectedThemeFilter = themeId; switchTab("history"); render(); }
 
-    // MODAL RECEBIDOS
     function openIncomeModal(editId = null) {
       const mKey = getMonthKey(currentDate);
       const cfg = getConfig() || { user1: "Fabíula", user2: "Samuel", activeUser: "user1" };
       const userSelect = document.getElementById("incUser");
-      userSelect.innerHTML = `
-        <option value="user1">${cfg.user1}</option>
-        <option value="user2">${cfg.user2}</option>
-        <option value="casal">Casal</option>
-      `;
+      userSelect.innerHTML = `<option value="user1">${cfg.user1}</option><option value="user2">${cfg.user2}</option><option value="casal">Casal</option>`;
 
       if (editId && appData.incomes && appData.incomes[editId]) {
         const inc = appData.incomes[editId];
@@ -1075,7 +1232,8 @@
       const monthKey = date.slice(0, 7);
 
       const id = editId || ("inc_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6));
-      appData.incomes[id] = { id, monthKey, user, amount, date, desc };
+      appData.incomes[id] = { id, monthKey, user, amount, date, desc, updatedAt: Date.now() };
+      if (appData.deletedIds) delete appData.deletedIds[id];
 
       saveData();
       closeIncomeModal();
@@ -1086,6 +1244,8 @@
       if (!target) return;
       if (confirm(`Excluir recebimento "${target.desc}" (${formatBRL(target.amount)})?`)) {
         delete appData.incomes[id];
+        if (!appData.deletedIds) appData.deletedIds = {};
+        appData.deletedIds[id] = Date.now();
         saveData();
       }
     }
@@ -1188,13 +1348,20 @@
       }
     }
 
+    function markExpenseDeleted(id) {
+      delete appData.expenses[id];
+      if (!appData.deletedIds) appData.deletedIds = {};
+      appData.deletedIds[id] = Date.now();
+    }
+
     function createExpensesByType(type, { baseMonthKey, themeId, rawAmount, desc, dateStr, user, isCreditCard }) {
-      const groupId = "grp_" + Date.now();
+      const now = Date.now();
+      const groupId = "grp_" + now;
       const cleanDesc = desc.replace(/\s*\(\d+\/\d+\)$/, "").trim();
       if (type === "single") {
         ensureMonthThemes(baseMonthKey, false);
-        const id = "exp_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
-        appData.expenses[id] = { id, monthKey: baseMonthKey, themeId, amount: rawAmount, desc: cleanDesc, date: dateStr, isCreditCard, user, type: "single", groupId };
+        const id = "exp_" + now + "_" + Math.random().toString(36).slice(2, 6);
+        appData.expenses[id] = { id, monthKey: baseMonthKey, themeId, amount: rawAmount, desc: cleanDesc, date: dateStr, isCreditCard, user, type: "single", groupId, updatedAt: now };
       } else if (type === "installment") {
         const count = parseInt(document.getElementById("expInstallments").value, 10) || 2;
         const mode = document.getElementById("expInstallmentMode").value;
@@ -1202,23 +1369,24 @@
         for (let i = 0; i < count; i++) {
           const targetMonth = addMonthsToKey(baseMonthKey, i);
           ensureMonthThemes(targetMonth, false);
-          const id = "exp_" + Date.now() + "_" + i + "_" + Math.random().toString(36).slice(2, 5);
+          const id = "exp_" + now + "_" + i + "_" + Math.random().toString(36).slice(2, 5);
           const itemDate = i === 0 ? dateStr : `${targetMonth}-${dateStr.slice(8, 10)}`;
-          appData.expenses[id] = { id, monthKey: targetMonth, themeId, amount: parcelAmount, desc: `${cleanDesc} (${i + 1}/${count})`, date: itemDate, isCreditCard, user, type: "installment", installmentInfo: `${i + 1}/${count}`, groupId };
+          appData.expenses[id] = { id, monthKey: targetMonth, themeId, amount: parcelAmount, desc: `${cleanDesc} (${i + 1}/${count})`, date: itemDate, isCreditCard, user, type: "installment", installmentInfo: `${i + 1}/${count}`, groupId, updatedAt: now };
         }
       } else if (type === "recurring") {
         for (let i = 0; i < 12; i++) {
           const targetMonth = addMonthsToKey(baseMonthKey, i);
           ensureMonthThemes(targetMonth, false);
-          const id = "exp_" + Date.now() + "_" + i + "_" + Math.random().toString(36).slice(2, 5);
+          const id = "exp_" + now + "_" + i + "_" + Math.random().toString(36).slice(2, 5);
           const itemDate = i === 0 ? dateStr : `${targetMonth}-${dateStr.slice(8, 10)}`;
-          appData.expenses[id] = { id, monthKey: targetMonth, themeId, amount: rawAmount, desc: cleanDesc, date: itemDate, isCreditCard, user, type: "recurring", groupId };
+          appData.expenses[id] = { id, monthKey: targetMonth, themeId, amount: rawAmount, desc: cleanDesc, date: itemDate, isCreditCard, user, type: "recurring", groupId, updatedAt: now };
         }
       }
     }
 
     function submitExpense(e) {
       e.preventDefault();
+      const now = Date.now();
       const editId = document.getElementById("editExpenseId").value;
       const themeId = document.getElementById("expTheme").value;
       const rawAmount = parseFloat(document.getElementById("expAmount").value);
@@ -1245,15 +1413,15 @@
               firstMonthKey = groupItems[0].monthKey;
               firstDateStr = groupItems[0].date;
             }
-            groupItems.forEach(i => delete appData.expenses[i.id]);
+            groupItems.forEach(i => markExpenseDeleted(i.id));
           } else {
-            delete appData.expenses[editId];
+            markExpenseDeleted(editId);
           }
           createExpensesByType("installment", { baseMonthKey: firstMonthKey, themeId, rawAmount, desc, dateStr: firstDateStr, user, isCreditCard });
         } else if (newType === originalType) {
           ensureMonthThemes(baseMonthKey, false);
           target.themeId = themeId; target.amount = rawAmount; target.date = dateStr; target.monthKey = baseMonthKey;
-          target.isCreditCard = isCreditCard; target.desc = desc; target.user = user;
+          target.isCreditCard = isCreditCard; target.desc = desc; target.user = user; target.updatedAt = now;
 
           if (originalType === "installment" || originalType === "recurring") {
             const scopeEl = document.querySelector('input[name="expenseEditScope"]:checked');
@@ -1261,7 +1429,7 @@
               const baseDesc = desc.replace(/\s*\(\d+\/\d+\)$/, "").trim();
               Object.values(appData.expenses).forEach(item => {
                 if (item.id !== target.id && item.groupId === target.groupId && item.monthKey >= originalMonthKey) {
-                  item.themeId = themeId; item.amount = rawAmount; item.isCreditCard = isCreditCard; item.user = user;
+                  item.themeId = themeId; item.amount = rawAmount; item.isCreditCard = isCreditCard; item.user = user; item.updatedAt = now;
                   item.desc = (item.type === "installment" && item.installmentInfo) ? `${baseDesc} (${item.installmentInfo})` : desc;
                 }
               });
@@ -1270,9 +1438,11 @@
         } else {
           if ((originalType === "installment" || originalType === "recurring") && target.groupId) {
             Object.values(appData.expenses).forEach(item => {
-              if (item.groupId === target.groupId && item.monthKey >= originalMonthKey) delete appData.expenses[item.id];
+              if (item.groupId === target.groupId && item.monthKey >= originalMonthKey) markExpenseDeleted(item.id);
             });
-          } else { delete appData.expenses[editId]; }
+          } else {
+            markExpenseDeleted(editId);
+          }
           createExpensesByType(newType, { baseMonthKey, themeId, rawAmount, desc, dateStr, user, isCreditCard });
         }
         saveData();
@@ -1289,12 +1459,14 @@
       const target = appData.expenses[id];
       if (!target) return;
       if (target.type === "single") {
-        if (confirm(`Excluir "${target.desc}" (${formatBRL(target.amount)})?`)) { delete appData.expenses[id]; saveData(); }
+        if (confirm(`Excluir "${target.desc}" (${formatBRL(target.amount)})?`)) { markExpenseDeleted(id); saveData(); }
       } else {
         const choice = prompt(`Este é um lançamento ${target.type === "installment" ? "parcelado" : "fixo mensal"}.\nDigite 1 para excluir APENAS este mês.\nDigite 2 para excluir ESTE E TODOS OS MESES SEGUINTES.`);
-        if (choice === "1") { delete appData.expenses[id]; saveData(); }
+        if (choice === "1") { markExpenseDeleted(id); saveData(); }
         else if (choice === "2") {
-          Object.values(appData.expenses).forEach(item => { if (item.groupId === target.groupId && item.monthKey >= target.monthKey) delete appData.expenses[item.id]; });
+          Object.values(appData.expenses).forEach(item => {
+            if (item.groupId === target.groupId && item.monthKey >= target.monthKey) markExpenseDeleted(item.id);
+          });
           saveData();
         }
       }
@@ -1322,6 +1494,7 @@
         document.getElementById("themeModalTitle").innerText = "Editar Tema";
         document.getElementById("themeName").value = t.name;
         document.getElementById("themeLimit").value = t.limit;
+        document.getElementById("themeIsInvestment").checked = Boolean(t.isInvestment);
         document.getElementById("themeWeeklyEnabled").checked = Boolean(t.weeklyEnabled);
         document.getElementById("weeklyLimitBox").classList.toggle("hidden", !t.weeklyEnabled);
         document.getElementById("themeWeeklyLimit").value = t.weeklyLimit || (t.limit ? (t.limit / 4).toFixed(2) : "");
@@ -1331,6 +1504,7 @@
         document.getElementById("themeModalTitle").innerText = "Novo Tema";
         document.getElementById("themeName").value = "";
         document.getElementById("themeLimit").value = "";
+        document.getElementById("themeIsInvestment").checked = false;
         document.getElementById("themeWeeklyEnabled").checked = false;
         document.getElementById("weeklyLimitBox").classList.add("hidden");
         document.getElementById("themeWeeklyLimit").value = "";
@@ -1354,29 +1528,42 @@
 
     function submitTheme(e) {
       e.preventDefault();
+      const now = Date.now();
       const mKey = getMonthKey(currentDate);
       const editId = document.getElementById("editThemeId").value;
       const name = document.getElementById("themeName").value.trim();
       const limit = parseFloat(document.getElementById("themeLimit").value) || 0;
+      const isInvestment = document.getElementById("themeIsInvestment").checked;
       const weeklyEnabled = document.getElementById("themeWeeklyEnabled").checked;
       const weeklyLimit = weeklyEnabled ? (parseFloat(document.getElementById("themeWeeklyLimit").value) || (limit / 4)) : 0;
       const color = document.getElementById("themeColor").value;
 
-      const id = editId || "tema_" + Date.now();
+      const id = editId || "tema_" + now;
       const existingOrder = appData.budgets[mKey][id]?.order ?? Object.keys(appData.budgets[mKey]).length;
-      const themeObj = { name, limit, weeklyEnabled, weeklyLimit, color, order: existingOrder };
+      const themeObj = { name, limit, isInvestment, weeklyEnabled, weeklyLimit, color, order: existingOrder, updatedAt: now };
       appData.budgets[mKey][id] = themeObj;
+      if (appData.deletedBudgets) delete appData.deletedBudgets[`${mKey}__${id}`];
 
       if (!Array.isArray(appData.themeOrder)) appData.themeOrder = [];
-      if (!appData.themeOrder.includes(id)) appData.themeOrder.push(id);
+      if (!appData.themeOrder.includes(id)) {
+        appData.themeOrder.push(id);
+        appData.themeOrderUpdatedAt = now;
+      }
 
       const scopeEl = document.querySelector('input[name="themeScope"]:checked');
       if (scopeEl && scopeEl.value === "future") {
-        Object.keys(appData.budgets).forEach(k => { if (k > mKey) { appData.budgets[k] = appData.budgets[k] || {}; appData.budgets[k][id] = { ...themeObj }; } });
+        Object.keys(appData.budgets).forEach(k => {
+          if (k > mKey) {
+            appData.budgets[k] = appData.budgets[k] || {};
+            appData.budgets[k][id] = { ...themeObj };
+            if (appData.deletedBudgets) delete appData.deletedBudgets[`${k}__${id}`];
+          }
+        });
         for (let i = 1; i <= 12; i++) {
           const fk = addMonthsToKey(mKey, i);
           ensureMonthThemes(fk, false);
           appData.budgets[fk][id] = { ...themeObj };
+          if (appData.deletedBudgets) delete appData.deletedBudgets[`${fk}__${id}`];
         }
       }
       saveData();
@@ -1384,6 +1571,7 @@
     }
 
     function deleteCurrentTheme() {
+      const now = Date.now();
       const mKey = getMonthKey(currentDate);
       const editId = document.getElementById("editThemeId").value;
       if (!editId) return;
@@ -1391,9 +1579,20 @@
       const scope = scopeEl ? scopeEl.value : "current";
       if (confirm(scope === "future" ? "Excluir este tema NESTE MÊS E EM TODOS OS PRÓXIMOS MESES?" : "Excluir este tema apenas neste mês?")) {
         delete appData.budgets[mKey][editId];
+        if (!appData.deletedBudgets) appData.deletedBudgets = {};
+        appData.deletedBudgets[`${mKey}__${editId}`] = now;
+
         if (scope === "future") {
-          Object.keys(appData.budgets).forEach(k => { if (k > mKey && appData.budgets[k]) delete appData.budgets[k][editId]; });
-          if (Array.isArray(appData.themeOrder)) appData.themeOrder = appData.themeOrder.filter(id => id !== editId);
+          Object.keys(appData.budgets).forEach(k => {
+            if (k > mKey && appData.budgets[k]) {
+              delete appData.budgets[k][editId];
+              appData.deletedBudgets[`${k}__${editId}`] = now;
+            }
+          });
+          if (Array.isArray(appData.themeOrder)) {
+            appData.themeOrder = appData.themeOrder.filter(id => id !== editId);
+            appData.themeOrderUpdatedAt = now;
+          }
         }
         saveData();
         closeThemeModal();
