@@ -507,19 +507,22 @@
       return `${p[2]}/${p[1]}`;
     }
 
-    // SEMANAS COMPLETAS (SEGUNDA A DOMINGO) CRUZANDO A VIRADA DO MÊS
+    // SEMANAS COMPLETAS (SEGUNDA A DOMINGO) ALINHADAS AO CICLO DA FATURA (DIA 03 DO MÊS ANTERIOR ATÉ DIA 02 DO MÊS ATUAL)
     function getMonthWeeks(mKey) {
-      const [year, month] = mKey.split("-").map(Number);
-      const firstDay = new Date(year, month - 1, 1);
-      const lastDay = new Date(year, month, 0);
+      const prevKey = addMonthsToKey(mKey, -1);
+      const [pYear, pMonth] = prevKey.split("-").map(Number);
+      const [cYear, cMonth] = mKey.split("-").map(Number);
 
-      const firstDow = firstDay.getDay(); // 0 = Dom, 1 = Seg, ..., 6 = Sáb
+      const cycleStart = new Date(pYear, pMonth - 1, CARD_CLOSING_DAY);
+      const cycleEnd = new Date(cYear, cMonth - 1, CARD_CLOSING_DAY - 1);
+
+      const firstDow = cycleStart.getDay(); // 0 = Dom, 1 = Seg, ..., 6 = Sáb
       const diffToMonday = firstDow === 0 ? -6 : 1 - firstDow;
-      let cursor = new Date(year, month - 1, 1 + diffToMonday);
+      let cursor = new Date(pYear, pMonth - 1, CARD_CLOSING_DAY + diffToMonday);
 
       const weeks = [];
       let weekNum = 1;
-      while (cursor <= lastDay) {
+      while (cursor <= cycleEnd) {
         const start = new Date(cursor);
         const end = new Date(cursor);
         end.setDate(end.getDate() + 6);
