@@ -414,7 +414,7 @@
         <div class="bg-slate-50 dark:bg-zinc-800/70 p-3.5 rounded-xl border border-slate-200 dark:border-zinc-700 space-y-2.5">
           <label class="flex items-center justify-between cursor-pointer">
             <span class="text-xs font-bold text-slate-800 dark:text-zinc-100 flex items-center gap-1.5">
-              <i data-lucide="calendar-days" class="w-4 h-4 text-indigo-600 dark:text-indigo-400"></i> Acompanhar saldo semanal (Seg–Dom)
+              <i data-lucide="calendar-days" class="w-4 h-4 text-indigo-600 dark:text-indigo-400"></i> Acompanhar saldo semanal (Sáb–Sex)
             </span>
             <input id="themeWeeklyEnabled" type="checkbox" onchange="toggleWeeklyInput()" class="w-4 h-4 accent-indigo-600 rounded" />
           </label>
@@ -513,7 +513,7 @@
       return `${p[2]}/${p[1]}`;
     }
 
-    // SEMANAS COMPLETAS (SEGUNDA A DOMINGO) ALINHADAS AO CICLO DA FATURA (DIA 03 DO MÊS ANTERIOR ATÉ DIA 02 DO MÊS ATUAL)
+    // SEMANAS COMPLETAS (SÁBADO A SEXTA) ALINHADAS AO CICLO DA FATURA (DIA 03 DO MÊS ANTERIOR ATÉ DIA 02 DO MÊS ATUAL)
     function getMonthWeeks(mKey) {
       const prevKey = addMonthsToKey(mKey, -1);
       const [pYear, pMonth] = prevKey.split("-").map(Number);
@@ -523,8 +523,8 @@
       const cycleEnd = new Date(cYear, cMonth - 1, CARD_CLOSING_DAY - 1);
 
       const firstDow = cycleStart.getDay(); // 0 = Dom, 1 = Seg, ..., 6 = Sáb
-      const diffToMonday = firstDow === 0 ? -6 : 1 - firstDow;
-      let cursor = new Date(pYear, pMonth - 1, CARD_CLOSING_DAY + diffToMonday);
+      const diffToSaturday = firstDow === 6 ? 0 : -(firstDow + 1);
+      let cursor = new Date(pYear, pMonth - 1, CARD_CLOSING_DAY + diffToSaturday);
 
       const weeks = [];
       let weekNum = 1;
