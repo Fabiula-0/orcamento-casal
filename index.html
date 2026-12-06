@@ -261,16 +261,33 @@
         </div>
       </div>
 
-      <!-- GRÁFICO 1: DISTRIBUIÇÃO DO MÊS (ROSCA) -->
+      <!-- GRÁFICO 1: DISTRIBUIÇÃO DO MÊS (ORÇADO VS REALIZADO LADO A LADO) -->
       <div class="bg-white dark:bg-zinc-900 rounded-2xl p-4 shadow-sm border border-slate-100 dark:border-zinc-800">
-        <div class="flex items-center justify-between mb-3">
-          <h3 class="font-bold text-slate-800 dark:text-zinc-100 text-sm">Distribuição no Mês</h3>
-          <span id="chartDistTotal" class="text-xs font-bold text-indigo-600 dark:text-indigo-400">R$ 0,00</span>
+        <h3 class="font-bold text-slate-800 dark:text-zinc-100 text-sm mb-3">Distribuição no Mês (Orçado vs. Realizado)</h3>
+        <div class="grid grid-cols-2 gap-3">
+          <div class="flex flex-col items-center">
+            <span class="text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-zinc-400">Orçado</span>
+            <span id="chartDistBudgetTotal" class="text-xs font-bold text-slate-700 dark:text-zinc-200 mb-2">R$ 0,00</span>
+            <div class="relative w-full h-40 sm:h-48">
+              <canvas id="distBudgetChartCanvas"></canvas>
+            </div>
+          </div>
+          <div class="flex flex-col items-center">
+            <span class="text-[11px] font-semibold uppercase tracking-wide text-indigo-600 dark:text-indigo-400">Realizado</span>
+            <span id="chartDistSpentTotal" class="text-xs font-bold text-indigo-700 dark:text-indigo-300 mb-2">R$ 0,00</span>
+            <div class="relative w-full h-40 sm:h-48">
+              <canvas id="distSpentChartCanvas"></canvas>
+            </div>
+          </div>
         </div>
-        <div id="distChartWrapper" class="relative h-56 flex items-center justify-center">
-          <canvas id="distChartCanvas"></canvas>
+
+        <!-- CABEÇALHO DA LISTA UNIFICADA -->
+        <div class="grid grid-cols-12 items-center text-[10px] font-bold uppercase text-slate-400 dark:text-zinc-500 mt-4 pt-3 border-t border-slate-100 dark:border-zinc-800 pb-1">
+          <span class="col-span-5">Tema</span>
+          <span class="col-span-3 text-right">Orçado</span>
+          <span class="col-span-4 text-right">Realizado</span>
         </div>
-        <div id="distChartLegend" class="mt-4 space-y-2"></div>
+        <div id="distChartLegend" class="divide-y divide-slate-100 dark:divide-zinc-800/80"></div>
       </div>
 
       <!-- GRÁFICO 2: ORÇADO VS GASTO -->
@@ -537,7 +554,8 @@
     let editingOriginalInstallments = null;
     let activeTab = "themes";
 
-    let distChartInstance = null;
+    let distBudgetChartInstance = null;
+    let distSpentChartInstance = null;
     let budgetCompareInstance = null;
     let trendChartInstance = null;
 
@@ -1104,6 +1122,46 @@
       }
     }
 
+    function buildDoughnutChart(canvasEl, items, valueKey, totalVal, isDark) {
+      const valid = items.filter(i => i[valueKey] > 0);
+      if (valid.length === 0 || totalVal <= 0) {
+        return new Chart(canvasEl, {
+          type: "doughnut",
+          data: { labels: ["Sem dados"], datasets: [{ data: [1], backgroundColor: [isDark ? "#27272a" : "#e2e8f0"], borderWidth: 0 }] },
+          options: { responsive: true, maintainAspectRatio: false, cutout: "66%", plugins: { legend: { display: false }, tooltip: { enabled: false } } }
+        });
+      }
+      return new Chart(canvasEl, {
+        type: "doughnut",
+        data: {
+          labels: valid.map(i => i.name),
+          datasets: [{
+            data: valid.map(i => i[valueKey]),
+            backgroundColor: valid.map(i => i.color),
+            borderWidth: 2,
+            borderColor: isDark ? "#18181b" : "#ffffff"
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: "62%",
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: ctx => {
+                  const val = ctx.parsed;
+                  const pct = totalVal > 0 ? ((val / totalVal) * 100).toFixed(1) : 0;
+                  return ` ${ctx.label}: ${formatBRL(val)} (${pct}%)`;
+                }
+              }
+            }
+          }
+        }
+      });
+    }
+
     function renderCharts() {
       if (typeof Chart === "undefined") return;
       const mKey = getMonthKey(currentDate);
@@ -1125,72 +1183,51 @@
         return true;
       });
 
-      // 1. DISTRIBUIÇÃO POR TEMA (ROSCA)
+      // 1. DISTRIBUIÇÃO POR TEMA (ORÇADO VS REALIZADO LADO A LADO)
       const distItems = [];
       orderedThemes.forEach(([tId, theme]) => {
         if (!includeInv && isInvestmentTheme(theme)) return;
-        const sum = monthExpenses.filter(e => e.themeId === tId).reduce((a, c) => a + Number(c.amount), 0);
-        if (sum > 0) distItems.push({ id: tId, name: theme.name, color: theme.color || "#4f46e5", value: sum });
+        const budget = Number(theme.limit || 0);
+        const spent = monthExpenses.filter(e => e.themeId === tId).reduce((a, c) => a + Number(c.amount), 0);
+        if (budget > 0 || spent > 0) {
+          distItems.push({ id: tId, name: theme.name, color: theme.color || "#4f46e5", budget, spent });
+        }
       });
-      distItems.sort((a, b) => b.value - a.value);
-      const totalDist = distItems.reduce((a, c) => a + c.value, 0);
-      document.getElementById("chartDistTotal").innerText = formatBRL(totalDist);
+      distItems.sort((a, b) => (b.spent - a.spent) || (b.budget - a.budget));
 
-      if (distChartInstance) distChartInstance.destroy();
-      const distCanvas = document.getElementById("distChartCanvas");
+      const totalBudgetDist = distItems.reduce((a, c) => a + c.budget, 0);
+      const totalSpentDist = distItems.reduce((a, c) => a + c.spent, 0);
+      document.getElementById("chartDistBudgetTotal").innerText = formatBRL(totalBudgetDist);
+      document.getElementById("chartDistSpentTotal").innerText = formatBRL(totalSpentDist);
+
+      if (distBudgetChartInstance) distBudgetChartInstance.destroy();
+      if (distSpentChartInstance) distSpentChartInstance.destroy();
+      distBudgetChartInstance = buildDoughnutChart(document.getElementById("distBudgetChartCanvas"), distItems, "budget", totalBudgetDist, isDark);
+      distSpentChartInstance = buildDoughnutChart(document.getElementById("distSpentChartCanvas"), distItems, "spent", totalSpentDist, isDark);
+
       const legendEl = document.getElementById("distChartLegend");
       legendEl.innerHTML = "";
-
       if (distItems.length === 0) {
-        distChartInstance = new Chart(distCanvas, {
-          type: "doughnut",
-          data: { labels: ["Sem gastos"], datasets: [{ data: [1], backgroundColor: [isDark ? "#27272a" : "#e2e8f0"], borderWidth: 0 }] },
-          options: { responsive: true, maintainAspectRatio: false, cutout: "68%", plugins: { legend: { display: false }, tooltip: { enabled: false } } }
-        });
-        legendEl.innerHTML = `<p class="text-center text-xs text-slate-400 dark:text-zinc-500">Nenhum gasto encontrado para este filtro no mês.</p>`;
+        legendEl.innerHTML = `<p class="text-center text-xs text-slate-400 dark:text-zinc-500 py-3">Nenhum dado encontrado para este filtro no mês.</p>`;
       } else {
-        distChartInstance = new Chart(distCanvas, {
-          type: "doughnut",
-          data: {
-            labels: distItems.map(i => i.name),
-            datasets: [{
-              data: distItems.map(i => i.value),
-              backgroundColor: distItems.map(i => i.color),
-              borderWidth: 2,
-              borderColor: isDark ? "#18181b" : "#ffffff"
-            }]
-          },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            cutout: "65%",
-            plugins: {
-              legend: { display: false },
-              tooltip: {
-                callbacks: {
-                  label: ctx => {
-                    const val = ctx.parsed;
-                    const pct = totalDist > 0 ? ((val / totalDist) * 100).toFixed(1) : 0;
-                    return ` ${ctx.label}: ${formatBRL(val)} (${pct}%)`;
-                  }
-                }
-              }
-            }
-          }
-        });
-
         distItems.forEach(item => {
-          const pct = totalDist > 0 ? ((item.value / totalDist) * 100).toFixed(1) : "0.0";
+          const budPct = totalBudgetDist > 0 ? ((item.budget / totalBudgetDist) * 100).toFixed(0) : "0";
+          const spentPct = totalSpentDist > 0 ? ((item.spent / totalSpentDist) * 100).toFixed(0) : "0";
+          const overBudget = item.budget > 0 && item.spent > item.budget;
           const row = document.createElement("div");
-          row.className = "flex items-center justify-between text-xs py-1 border-b border-slate-100 dark:border-zinc-800/80 last:border-0";
+          row.className = "grid grid-cols-12 items-center text-xs py-2 gap-1";
           row.innerHTML = `
-            <div class="flex items-center gap-2 min-w-0">
+            <div class="col-span-5 flex items-center gap-2 min-w-0">
               <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color:${item.color}"></span>
               <span class="font-medium text-slate-700 dark:text-zinc-200 truncate">${item.name}</span>
             </div>
-            <div class="flex items-center gap-2 shrink-0">
-              <span class="font-bold text-slate-900 dark:text-white">${formatBRL(item.value)}</span>
-              <span class="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300 w-12 text-center">${pct}%</span>
+            <div class="col-span-3 text-right leading-tight">
+              <span class="font-medium text-slate-600 dark:text-zinc-300 block">${formatBRL(item.budget)}</span>
+              <span class="text-[10px] text-slate-400 dark:text-zinc-500">${budPct}%</span>
+            </div>
+            <div class="col-span-4 text-right leading-tight">
+              <span class="font-bold ${overBudget ? 'text-rose-600 dark:text-rose-400' : 'text-slate-900 dark:text-white'} block">${formatBRL(item.spent)}</span>
+              <span class="text-[10px] font-semibold ${overBudget ? 'text-rose-500' : 'text-indigo-600 dark:text-indigo-400'}">${spentPct}%</span>
             </div>`;
           legendEl.appendChild(row);
         });
@@ -1299,7 +1336,6 @@
       let totalInvGoal = 0, totalInvSpent = 0;
       let totalCardPosted = 0, totalCardPending = 0;
 
-      // Pré-cálculo dos totais para exibir % do total dentro de cada card
       orderedThemes.forEach(([tId, theme]) => {
         const spent = allExpenses.filter(e => e.themeId === tId).reduce((acc, cur) => acc + Number(cur.amount), 0);
         const limit = Number(theme.limit);
