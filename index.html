@@ -136,13 +136,19 @@
         </div>
       </div>
 
-      <!-- LINHA 2: RECEBIDOS e FATURA CARTÃO -->
-      <div class="grid grid-cols-2 gap-2 pt-3 mt-3 border-t border-slate-100 dark:border-zinc-800 text-sm">
+      <!-- LINHA 2: RECEBIDOS, SALDO CAIXA e FATURA CARTÃO -->
+      <div class="grid grid-cols-3 gap-2 pt-3 mt-3 border-t border-slate-100 dark:border-zinc-800 text-sm">
         <button type="button" onclick="switchTab('incomes')" class="text-left rounded-xl p-1.5 -m-1.5 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 transition group">
           <span class="text-[11px] text-emerald-600 dark:text-emerald-400 flex items-center gap-1 font-medium group-hover:underline">
-            <i data-lucide="arrow-down-left" class="w-3 h-3"></i> Recebidos no Mês
+            <i data-lucide="arrow-down-left" class="w-3 h-3"></i> Recebidos
           </span>
           <span id="totalReceived" class="font-semibold text-emerald-700 dark:text-emerald-300 block">R$ 0,00</span>
+        </button>
+        <button type="button" onclick="switchTab('incomes')" class="text-center rounded-xl p-1.5 -m-1.5 hover:bg-slate-50 dark:hover:bg-zinc-800/60 transition group">
+          <span class="text-[11px] text-slate-500 dark:text-zinc-400 flex items-center justify-center gap-1 font-medium group-hover:underline">
+            <i data-lucide="landmark" class="w-3 h-3"></i> Saldo Caixa
+          </span>
+          <span id="topCashBalance" class="font-semibold text-emerald-600 dark:text-emerald-400 block">R$ 0,00</span>
         </button>
         <button type="button" onclick="openCardInvoiceModal()" class="text-right rounded-xl p-1.5 -m-1.5 hover:bg-violet-50 dark:hover:bg-violet-950/40 transition group">
           <span class="text-[11px] text-violet-600 dark:text-violet-400 flex items-center justify-end gap-1 font-medium group-hover:underline">
@@ -1113,11 +1119,18 @@
       });
 
       const totalRemaining = totalBudget - totalSpent;
+      const cashBalance = totalReceived - (totalSpent + totalInvSpent);
+
       document.getElementById("totalBudget").innerText = formatBRL(totalBudget);
       document.getElementById("totalSpent").innerText = formatBRL(totalSpent);
       document.getElementById("totalInvested").innerText = formatBRL(totalInvSpent);
       document.getElementById("totalInvestedGoalHint").innerText = totalInvGoal > 0 ? `meta ${formatBRL(totalInvGoal)}` : "";
       document.getElementById("totalReceived").innerText = formatBRL(totalReceived);
+
+      const topCashEl = document.getElementById("topCashBalance");
+      topCashEl.innerText = formatBRL(cashBalance);
+      topCashEl.className = `font-semibold block ${cashBalance < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'}`;
+
       document.getElementById("totalCardSpent").innerText = formatBRL(totalCardPosted);
       document.getElementById("totalCardPendingHint").innerText = totalCardPending > 0 ? `+ ${formatBRL(totalCardPending)} a lançar` : "ver detalhes";
 
