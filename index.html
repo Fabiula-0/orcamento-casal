@@ -3,7 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Controle Mensal e Semanal Compartilhado</title>
+  <meta name="theme-color" content="#4f46e5" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%234f46e5'/%3E%3Cpath d='M50 24v52M24 50h52' stroke='white' stroke-width='12' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%234f46e5'/%3E%3Cpath d='M50 24v52M24 50h52' stroke='white' stroke-width='12' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <title>Orçamento do Casal</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>tailwind.config = { darkMode: 'class' }</script>
   <script src="https://unpkg.com/lucide@latest"></script>
@@ -553,6 +559,7 @@
     let editingOriginalType = null;
     let editingOriginalInstallments = null;
     let activeTab = "themes";
+    let quickAddHandled = false;
 
     let distBudgetChartInstance = null;
     let distSpentChartInstance = null;
@@ -864,9 +871,7 @@
       }
     }
 
-    async function syncFromCloud(showFeedback = false) {
-      if (isSaving) return;
-
+    function loadLocalCache() {
       const localRaw = localStorage.getItem("casal_budget_data_v11");
       if (localRaw && (!appData.budgets || Object.keys(appData.budgets).length === 0)) {
         const parsed = JSON.parse(localRaw);
@@ -881,6 +886,13 @@
           incomes: parsed.incomes || {}
         };
       }
+      ensureMonthThemes(getMonthKey(currentDate), false);
+    }
+
+    async function syncFromCloud(showFeedback = false) {
+      if (isSaving) return;
+
+      loadLocalCache();
 
       const cfg = getConfig();
       const targetUrl = (cfg && cfg.scriptUrl) ? cfg.scriptUrl : DEFAULT_SCRIPT_URL;
@@ -918,6 +930,16 @@
         return;
       }
       updateUserHeader();
+      loadLocalCache();
+      render();
+
+      const params = new URLSearchParams(window.location.search);
+      if (!quickAddHandled && (params.get("novo") === "1" || params.get("gasto") === "1")) {
+        quickAddHandled = true;
+        openExpenseModal();
+        setTimeout(() => document.getElementById("expAmount")?.focus(), 150);
+      }
+
       syncFromCloud(true);
       if (!window._syncInterval) window._syncInterval = setInterval(() => syncFromCloud(false), 30000);
     }
