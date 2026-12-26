@@ -131,7 +131,7 @@
         <div class="bg-indigo-50/70 dark:bg-indigo-950/30 p-3 rounded-xl border border-indigo-100 dark:border-indigo-900/50">
           <p class="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 uppercase tracking-wide">Saldo Previsto (Mês)</p>
           <p id="totalRemaining" class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white mt-0.5">R$ 0,00</p>
-          <span class="text-[10px] text-indigo-500/80 dark:text-indigo-300/70 block mt-0.5">contando lançamentos futuros</span>
+          <span id="savingsPctHint" class="text-[10px] text-indigo-500/80 dark:text-indigo-300/70 block mt-0.5">contando lançamentos futuros</span>
         </div>
       </div>
 
@@ -167,6 +167,7 @@
             <i data-lucide="landmark" class="w-3 h-3"></i> Saldo Caixa
           </span>
           <span id="topCashBalance" class="font-semibold text-emerald-600 dark:text-emerald-400 block">R$ 0,00</span>
+          <span id="topCarryInHint" class="text-[10px] text-slate-400 dark:text-zinc-500 block"></span>
         </button>
         <button type="button" onclick="openCardInvoiceModal()" class="text-right rounded-xl p-1.5 -m-1.5 hover:bg-violet-50 dark:hover:bg-violet-950/40 transition group">
           <span class="text-[11px] text-violet-600 dark:text-violet-400 flex items-center justify-end gap-1 font-medium group-hover:underline">
@@ -176,21 +177,33 @@
           <span id="totalCardPendingHint" class="text-[10px] text-slate-400 dark:text-zinc-500 block"></span>
         </button>
       </div>
+
+      <!-- OPÇÃO DE LEVAR SALDO PARA O PRÓXIMO MÊS -->
+      <div class="mt-3 pt-3 border-t border-slate-100 dark:border-zinc-800 flex items-center justify-between gap-2">
+        <label for="carryForwardToggle" class="flex items-center gap-2 text-xs font-medium text-slate-600 dark:text-zinc-300 cursor-pointer select-none">
+          <input id="carryForwardToggle" type="checkbox" onchange="toggleCarryForwardCurrentMonth()" class="w-4 h-4 accent-emerald-600 rounded cursor-pointer" />
+          <span>Levar saldo caixa deste mês para o próximo</span>
+        </label>
+        <span id="carryForwardStatusBadge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-zinc-800 text-slate-500 dark:text-zinc-400 shrink-0">Não leva</span>
+      </div>
     </section>
 
-    <!-- ABAS -->
-    <div class="grid grid-cols-4 bg-slate-200/70 dark:bg-zinc-900 dark:border dark:border-zinc-800 p-1 rounded-xl gap-1">
-      <button id="tabThemesBtn" onclick="switchTab('themes')" class="py-2 text-[11px] sm:text-sm font-semibold rounded-lg bg-white dark:bg-zinc-800 text-indigo-700 dark:text-white shadow-sm transition">
+    <!-- ABAS (5 ABAS) -->
+    <div class="grid grid-cols-5 bg-slate-200/70 dark:bg-zinc-900 dark:border dark:border-zinc-800 p-1 rounded-xl gap-1">
+      <button id="tabThemesBtn" onclick="switchTab('themes')" class="py-2 text-[11px] sm:text-xs font-semibold rounded-lg bg-white dark:bg-zinc-800 text-indigo-700 dark:text-white shadow-sm transition">
         Temas
       </button>
-      <button id="tabHistoryBtn" onclick="switchTab('history')" class="py-2 text-[11px] sm:text-sm font-semibold rounded-lg text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white transition">
+      <button id="tabHistoryBtn" onclick="switchTab('history')" class="py-2 text-[11px] sm:text-xs font-semibold rounded-lg text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white transition">
         Extrato
       </button>
-      <button id="tabIncomesBtn" onclick="switchTab('incomes')" class="py-2 text-[11px] sm:text-sm font-semibold rounded-lg text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white transition">
+      <button id="tabIncomesBtn" onclick="switchTab('incomes')" class="py-2 text-[11px] sm:text-xs font-semibold rounded-lg text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white transition">
         Recebidos
       </button>
-      <button id="tabChartsBtn" onclick="switchTab('charts')" class="py-2 text-[11px] sm:text-sm font-semibold rounded-lg text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white transition">
+      <button id="tabChartsBtn" onclick="switchTab('charts')" class="py-2 text-[11px] sm:text-xs font-semibold rounded-lg text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white transition">
         Gráficos
+      </button>
+      <button id="tabAnnualBtn" onclick="switchTab('annual')" class="py-2 text-[11px] sm:text-xs font-semibold rounded-lg text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white transition">
+        Anual
       </button>
     </div>
 
@@ -240,6 +253,7 @@
         <div class="bg-white dark:bg-zinc-900 p-3 rounded-2xl border border-slate-100 dark:border-zinc-800">
           <span class="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 block">Saldo Caixa</span>
           <span id="incCashBalance" class="text-base font-bold text-slate-900 dark:text-white">R$ 0,00</span>
+          <span id="incCarryHint" class="text-[10px] text-slate-400 dark:text-zinc-500 block"></span>
         </div>
       </div>
 
@@ -248,7 +262,6 @@
 
     <!-- ABA 4: GRÁFICOS -->
     <section id="chartsView" class="hidden space-y-4">
-      <!-- FILTROS DOS GRÁFICOS -->
       <div class="bg-white dark:bg-zinc-900 rounded-2xl p-4 shadow-sm border border-slate-100 dark:border-zinc-800 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <h2 class="font-bold text-slate-800 dark:text-zinc-100 text-base flex items-center gap-1.5">
@@ -298,7 +311,6 @@
           </div>
         </div>
 
-        <!-- CABEÇALHO DA LISTA UNIFICADA -->
         <div class="grid grid-cols-12 items-center text-[10px] font-bold uppercase text-slate-400 dark:text-zinc-500 mt-4 pt-3 border-t border-slate-100 dark:border-zinc-800 pb-1">
           <span class="col-span-5">Tema</span>
           <span class="col-span-3 text-right">Orçado</span>
@@ -324,6 +336,116 @@
         <div class="relative h-56">
           <canvas id="trendChartCanvas"></canvas>
         </div>
+      </div>
+    </section>
+
+    <!-- ABA 5: VISÃO ANUAL / PROJEÇÃO DE FUTURO -->
+    <section id="annualView" class="hidden space-y-4">
+      <div class="bg-white dark:bg-zinc-900 rounded-2xl p-4 shadow-sm border border-slate-100 dark:border-zinc-800 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="font-bold text-slate-800 dark:text-zinc-100 text-base flex items-center gap-1.5">
+            <i data-lucide="calendar-range" class="w-4 h-4 text-indigo-600 dark:text-indigo-400"></i> Planejamento Anual
+          </h2>
+          <div class="flex items-center gap-1 bg-slate-100 dark:bg-zinc-800 p-1 rounded-xl">
+            <button type="button" onclick="changeAnnualYear(-1)" class="p-1 rounded-lg hover:bg-white dark:hover:bg-zinc-700 text-slate-600 dark:text-zinc-300">
+              <i data-lucide="chevron-left" class="w-4 h-4"></i>
+            </button>
+            <span id="annualYearLabel" class="font-bold text-sm px-2 text-slate-800 dark:text-white">2027</span>
+            <button type="button" onclick="changeAnnualYear(1)" class="p-1 rounded-lg hover:bg-white dark:hover:bg-zinc-700 text-slate-600 dark:text-zinc-300">
+              <i data-lucide="chevron-right" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- SELETOR PLANEJADO (ORÇADO) vs REALIZADO (LANÇADO) -->
+        <div class="grid grid-cols-2 bg-slate-100 dark:bg-zinc-800 p-1 rounded-xl gap-1">
+          <button type="button" id="annualModePlannedBtn" onclick="setAnnualMode('planned')" class="py-2 text-xs font-semibold rounded-lg bg-white dark:bg-zinc-700 text-indigo-700 dark:text-white shadow-sm transition">
+            Planejado (Orçado)
+          </button>
+          <button type="button" id="annualModeRealizedBtn" onclick="setAnnualMode('realized')" class="py-2 text-xs font-semibold rounded-lg text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white transition">
+            Realizado (Lançado)
+          </button>
+        </div>
+        <p id="annualModeHint" class="text-[11px] text-slate-500 dark:text-zinc-400">
+          Usando o orçamento definido em cada mês para projetar despesas e sobra futura.
+        </p>
+      </div>
+
+      <!-- DESTAQUE: QUANTO SOBRA PARA O FUTURO NO ANO -->
+      <div class="bg-gradient-to-br from-emerald-600 to-teal-700 dark:from-emerald-900/90 dark:to-teal-950 text-white rounded-2xl p-4 shadow-md">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-emerald-100">Disponível para o Futuro no Ano</p>
+            <p id="annualFutureSavings" class="text-2xl sm:text-3xl font-bold mt-0.5">R$ 0,00</p>
+            <p id="annualFuturePctHint" class="text-xs text-emerald-100 mt-0.5">0% da renda anual</p>
+          </div>
+          <div class="text-right">
+            <p class="text-[10px] font-semibold uppercase tracking-wider text-emerald-100">Caixa em Dez</p>
+            <p id="annualDecCash" class="text-lg font-bold mt-0.5">R$ 0,00</p>
+            <p class="text-[10px] text-emerald-100/90">c/ meses ticados</p>
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-2 pt-3 mt-3 border-t border-white/20 text-xs">
+          <div>
+            <span class="text-emerald-100/80 block text-[10px]">Renda Anual</span>
+            <span id="annualTotalIncome" class="font-bold">R$ 0,00</span>
+          </div>
+          <div class="text-center">
+            <span class="text-emerald-100/80 block text-[10px]">Despesas Anuais</span>
+            <span id="annualTotalExpenses" class="font-bold">R$ 0,00</span>
+            <span id="annualExpensesPct" class="text-[10px] text-emerald-100/90 block"></span>
+          </div>
+          <div class="text-right">
+            <span class="text-emerald-100/80 block text-[10px]">Investimentos</span>
+            <span id="annualTotalInvested" class="font-bold">R$ 0,00</span>
+            <span id="annualInvestedPct" class="text-[10px] text-emerald-100/90 block"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- GRÁFICO ANUAL: RENDA vs DESPESAS + CAIXA ACUMULADO -->
+      <div class="bg-white dark:bg-zinc-900 rounded-2xl p-4 shadow-sm border border-slate-100 dark:border-zinc-800">
+        <h3 class="font-bold text-slate-800 dark:text-zinc-100 text-sm mb-3">Projeção Mês a Mês (Renda × Despesas × Caixa)</h3>
+        <div class="relative h-60">
+          <canvas id="annualChartCanvas"></canvas>
+        </div>
+      </div>
+
+      <!-- TABELA DOS 12 MESES -->
+      <div class="bg-white dark:bg-zinc-900 rounded-2xl p-4 shadow-sm border border-slate-100 dark:border-zinc-800">
+        <div class="flex items-center justify-between mb-2">
+          <h3 class="font-bold text-slate-800 dark:text-zinc-100 text-sm">Resumo dos 12 Meses</h3>
+          <span class="text-[10px] text-slate-400 dark:text-zinc-500">Toque no mês para abrir • Tique para levar saldo</span>
+        </div>
+        <div class="overflow-x-auto -mx-2 px-2">
+          <table class="w-full text-xs text-left border-collapse min-w-[520px]">
+            <thead>
+              <tr class="text-[10px] uppercase text-slate-400 dark:text-zinc-500 border-b border-slate-100 dark:border-zinc-800">
+                <th class="py-2 pr-2">Mês</th>
+                <th class="py-2 px-1.5 text-right">Renda</th>
+                <th class="py-2 px-1.5 text-right">Despesas</th>
+                <th class="py-2 px-1.5 text-right">Invest.</th>
+                <th class="py-2 px-1.5 text-right">Sobra (%R)</th>
+                <th class="py-2 px-1.5 text-right">Caixa Acum.</th>
+                <th class="py-2 pl-1.5 text-center">Levar?</th>
+              </tr>
+            </thead>
+            <tbody id="annualTableBody" class="divide-y divide-slate-100 dark:divide-zinc-800/80"></tbody>
+            <tfoot id="annualTableFoot" class="border-t-2 border-slate-200 dark:border-zinc-700 font-bold"></tfoot>
+          </table>
+        </div>
+      </div>
+
+      <!-- RESUMO ANUAL POR TEMA -->
+      <div class="bg-white dark:bg-zinc-900 rounded-2xl p-4 shadow-sm border border-slate-100 dark:border-zinc-800">
+        <h3 class="font-bold text-slate-800 dark:text-zinc-100 text-sm mb-2">Total Anual por Tema</h3>
+        <div class="grid grid-cols-12 text-[10px] font-bold uppercase text-slate-400 dark:text-zinc-500 pb-1 border-b border-slate-100 dark:border-zinc-800">
+          <span class="col-span-5">Tema</span>
+          <span class="col-span-3 text-right">Total Ano</span>
+          <span class="col-span-2 text-right">% Custo</span>
+          <span class="col-span-2 text-right">% Renda</span>
+        </div>
+        <div id="annualThemesList" class="divide-y divide-slate-100 dark:divide-zinc-800/80"></div>
       </div>
     </section>
   </main>
@@ -387,8 +509,34 @@
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-500 dark:text-zinc-400 uppercase mb-1">Descrição</label>
-          <input id="incDesc" type="text" required placeholder="Ex: Salário, Freela, Projeto, Adiantamento..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 dark:bg-zinc-800 text-sm text-slate-900 dark:text-white outline-none focus:border-emerald-500" />
+          <input id="incDesc" type="text" required placeholder="Ex: Salário, Freela, Projeto, 13º..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 dark:bg-zinc-800 text-sm text-slate-900 dark:text-white outline-none focus:border-emerald-500" />
         </div>
+
+        <!-- TIPO DE RECEBIMENTO: AVULSO OU FIXO MENSAL -->
+        <div class="bg-slate-50 dark:bg-zinc-800/60 p-3.5 rounded-xl border border-slate-200 dark:border-zinc-700 space-y-2.5">
+          <label class="block text-xs font-semibold text-slate-600 dark:text-zinc-300 uppercase">Frequência</label>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="setIncomeType('single')" id="incTypeSingleBtn" class="py-2 px-2 text-xs font-semibold rounded-lg border bg-emerald-600 text-white border-emerald-600 transition">Avulso</button>
+            <button type="button" onclick="setIncomeType('recurring')" id="incTypeRecurringBtn" class="py-2 px-2 text-xs font-semibold rounded-lg border bg-white dark:bg-zinc-800 text-slate-600 dark:text-zinc-300 border-slate-200 dark:border-zinc-700 transition">Fixo Mensal</button>
+          </div>
+          <input type="hidden" id="incType" value="single" />
+          <p id="incRecurringHint" class="hidden text-xs text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 p-2 rounded-lg">
+            Este recebimento será projetado automaticamente neste mês e nos próximos 11 meses.
+          </p>
+        </div>
+
+        <div id="incomeEditScopeBox" class="hidden bg-emerald-50 dark:bg-emerald-950/40 p-3.5 rounded-xl border border-emerald-200 dark:border-emerald-900/60 space-y-2">
+          <label class="block text-xs font-bold text-emerald-950 dark:text-emerald-200">Aplicar alteração em:</label>
+          <label class="flex items-center gap-2 text-xs font-medium text-slate-800 dark:text-zinc-200 cursor-pointer">
+            <input type="radio" name="incomeEditScope" value="current" checked class="accent-emerald-600 w-4 h-4" />
+            <span>Apenas neste mês</span>
+          </label>
+          <label class="flex items-center gap-2 text-xs font-medium text-slate-800 dark:text-zinc-200 cursor-pointer">
+            <input type="radio" name="incomeEditScope" value="future" class="accent-emerald-600 w-4 h-4" />
+            <span>Este e todos os próximos meses vinculados</span>
+          </label>
+        </div>
+
         <button type="submit" id="incomeSubmitBtn" class="w-full py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-md transition">
           Confirmar Recebimento
         </button>
@@ -569,6 +717,8 @@
       ? new Date(nowInit.getFullYear(), nowInit.getMonth(), 1)
       : new Date(nowInit.getFullYear(), nowInit.getMonth() + 1, 1);
 
+    let annualYear = currentDate.getFullYear();
+    let annualMode = "planned"; // "planned" (Orçado) | "realized" (Lançado)
     let selectedThemeFilter = null;
     let selectedWeekByTheme = {};
     let sortableInstance = null;
@@ -576,6 +726,7 @@
     let cloudLoadedOnce = false;
     let editingOriginalType = null;
     let editingOriginalInstallments = null;
+    let editingOriginalIncomeType = null;
     let activeTab = "themes";
     let quickAddHandled = false;
 
@@ -583,6 +734,7 @@
     let distSpentChartInstance = null;
     let budgetCompareInstance = null;
     let trendChartInstance = null;
+    let annualChartInstance = null;
 
     let appData = {
       updatedAt: 0,
@@ -590,6 +742,7 @@
       themeOrderUpdatedAt: 0,
       deletedIds: {},
       deletedBudgets: {},
+      carryForward: {},
       budgets: {},
       expenses: {},
       incomes: {}
@@ -603,6 +756,8 @@
       saude: { name: "Saúde e Farmácia", limit: 400, weeklyEnabled: false, weeklyLimit: 0, color: "#e11d48", order: 4, updatedAt: 1 }
     };
 
+    const MONTH_SHORT_NAMES = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
+
     function getTargetMonthKey(dateStr, isCreditCard) {
       const calMonth = dateStr.slice(0, 7);
       if (!isCreditCard) return calMonth;
@@ -612,6 +767,14 @@
 
     function getCardCycleStartDate(invoiceMonthKey) {
       return `${addMonthsToKey(invoiceMonthKey, -1)}-${CARD_CYCLE_START_DAY}`;
+    }
+
+    function shiftDateByMonths(dateStr, monthOffset) {
+      const [y, m, d] = dateStr.split("-").map(Number);
+      const targetFirst = new Date(y, m - 1 + monthOffset, 1);
+      const maxDay = new Date(targetFirst.getFullYear(), targetFirst.getMonth() + 1, 0).getDate();
+      const clampedDay = Math.min(d || 1, maxDay);
+      return `${targetFirst.getFullYear()}-${String(targetFirst.getMonth() + 1).padStart(2, "0")}-${String(clampedDay).padStart(2, "0")}`;
     }
 
     function isInvestmentTheme(theme) {
@@ -635,7 +798,7 @@
       return d.toLocaleDateString("pt-BR", { month: "short" }).replace(".", "") + "/" + String(y).slice(2);
     }
 
-    // SEMANAS COMPLETAS (SÁBADO A SEXTA) ALINHADAS AO CICLO DA FATURA (DIA 03 DO MÊS ANTERIOR ATÉ DIA 02 DO MÊS ATUAL)
+    // SEMANAS COMPLETAS (SÁBADO A SEXTA) ALINHADAS AO CICLO DA FATURA
     function getMonthWeeks(mKey) {
       const prevKey = addMonthsToKey(mKey, -1);
       const [pYear, pMonth] = prevKey.split("-").map(Number);
@@ -644,7 +807,7 @@
       const cycleStart = new Date(pYear, pMonth - 1, CARD_CLOSING_DAY);
       const cycleEnd = new Date(cYear, cMonth - 1, CARD_CLOSING_DAY - 1);
 
-      const firstDow = cycleStart.getDay(); // 0 = Dom, 1 = Seg, ..., 6 = Sáb
+      const firstDow = cycleStart.getDay(); // 0 = Dom, ..., 6 = Sáb
       const diffToSaturday = firstDow === 6 ? 0 : -(firstDow + 1);
       let cursor = new Date(pYear, pMonth - 1, CARD_CLOSING_DAY + diffToSaturday);
 
@@ -693,6 +856,77 @@
       render();
     }
 
+    // LÓGICA DE CARRY FORWARD (LEVAR SALDO CAIXA PARA O PRÓXIMO MÊS)
+    function isCarryForwardEnabled(mKey) {
+      return Boolean(appData.carryForward && appData.carryForward[mKey] && appData.carryForward[mKey].enabled);
+    }
+
+    function setCarryForwardForMonth(mKey, enabled) {
+      if (!appData.carryForward) appData.carryForward = {};
+      appData.carryForward[mKey] = { enabled: Boolean(enabled), updatedAt: Date.now() };
+      saveData();
+    }
+
+    function toggleCarryForwardCurrentMonth() {
+      const mKey = getMonthKey(currentDate);
+      const checked = document.getElementById("carryForwardToggle").checked;
+      setCarryForwardForMonth(mKey, checked);
+    }
+
+    function getEffectiveBudgetThemes(mKey) {
+      if (appData.budgets && appData.budgets[mKey] && Object.keys(appData.budgets[mKey]).length > 0) {
+        return appData.budgets[mKey];
+      }
+      const keys = Object.keys(appData.budgets || {}).sort();
+      for (let i = keys.length - 1; i >= 0; i--) {
+        if (keys[i] < mKey && Object.keys(appData.budgets[keys[i]] || {}).length > 0) {
+          return appData.budgets[keys[i]];
+        }
+      }
+      return DEFAULT_THEMES;
+    }
+
+    function getMonthBaseNumbers(mKey, mode = "realized") {
+      const themes = getEffectiveBudgetThemes(mKey);
+      const incomes = Object.values(appData.incomes || {}).filter(i => i.monthKey === mKey);
+      const totalIncome = incomes.reduce((a, c) => a + Number(c.amount || 0), 0);
+
+      if (mode === "planned") {
+        let totalSpent = 0, totalInv = 0;
+        Object.values(themes).forEach(t => {
+          const lim = Number(t.limit || 0);
+          if (isInvestmentTheme(t)) totalInv += lim;
+          else totalSpent += lim;
+        });
+        return { income: totalIncome, spent: totalSpent, invested: totalInv };
+      }
+
+      const exps = Object.values(appData.expenses || {}).filter(e => e.monthKey === mKey);
+      let totalSpent = 0, totalInv = 0;
+      exps.forEach(e => {
+        const t = themes[e.themeId];
+        if (isInvestmentTheme(t)) totalInv += Number(e.amount || 0);
+        else totalSpent += Number(e.amount || 0);
+      });
+      return { income: totalIncome, spent: totalSpent, invested: totalInv };
+    }
+
+    function getCarriedBalanceInto(targetMonthKey, mode = "realized") {
+      const chain = [];
+      let cursor = addMonthsToKey(targetMonthKey, -1);
+      for (let i = 0; i < 36; i++) {
+        if (!isCarryForwardEnabled(cursor)) break;
+        chain.unshift(cursor);
+        cursor = addMonthsToKey(cursor, -1);
+      }
+      let running = 0;
+      chain.forEach(k => {
+        const { income, spent, invested } = getMonthBaseNumbers(k, mode);
+        running = running + income - (spent + invested);
+      });
+      return running;
+    }
+
     function mergeTimestamps(mapA = {}, mapB = {}) {
       const res = { ...mapA };
       for (const k in mapB) {
@@ -703,9 +937,10 @@
 
     function mergeCollection(colA = {}, colB = {}, deletedMap = {}) {
       const res = {};
-      const allKeys = new Set([...Object.keys(colA), ...Object.keys(colB)]);
+      const allKeys = new Set([...Object.keys(colA || {}), ...Object.keys(colB || {})]);
       allKeys.forEach(k => {
-        const a = colA[k], b = colB[k];
+        const a = colA ? colA[k] : null;
+        const b = colB ? colB[k] : null;
         const delTime = deletedMap[k] || 0;
         let chosen = null;
         if (a && b) chosen = (b.updatedAt || 0) >= (a.updatedAt || 0) ? b : a;
@@ -756,6 +991,7 @@
         themeOrderUpdatedAt: Math.max(localOrderTime, cloudOrderTime),
         deletedIds,
         deletedBudgets,
+        carryForward: mergeCollection(local.carryForward, cloud.carryForward, {}),
         budgets: mergeBudgets(local.budgets, cloud.budgets, deletedBudgets),
         expenses: mergeCollection(local.expenses, cloud.expenses, deletedIds),
         incomes: mergeCollection(local.incomes, cloud.incomes, deletedIds)
@@ -788,6 +1024,7 @@
       localStorage.setItem("casal_budget_dark", document.documentElement.classList.contains("dark"));
       updateThemeIcon();
       if (activeTab === "charts") renderCharts();
+      if (activeTab === "annual") renderAnnualView();
     }
 
     function updateThemeIcon() {
@@ -861,6 +1098,7 @@
       if (!appData.incomes) appData.incomes = {};
       if (!appData.deletedIds) appData.deletedIds = {};
       if (!appData.deletedBudgets) appData.deletedBudgets = {};
+      if (!appData.carryForward) appData.carryForward = {};
 
       localStorage.setItem("casal_budget_data_v11", JSON.stringify(appData));
       render();
@@ -899,6 +1137,7 @@
           themeOrderUpdatedAt: parsed.themeOrderUpdatedAt || 0,
           deletedIds: parsed.deletedIds || {},
           deletedBudgets: parsed.deletedBudgets || {},
+          carryForward: parsed.carryForward || {},
           budgets: parsed.budgets || {},
           expenses: parsed.expenses || {},
           incomes: parsed.incomes || {}
@@ -974,6 +1213,11 @@
       return Number(val || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
     }
 
+    function formatCompactBRL(val) {
+      const n = Number(val || 0);
+      return n.toLocaleString("pt-BR", { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+    }
+
     function ensureMonthThemes(mKey, shouldSave = false) {
       if (!appData.budgets) appData.budgets = {};
       if (!appData.budgets[mKey]) {
@@ -987,8 +1231,18 @@
 
     function changeMonth(delta) {
       currentDate = new Date(currentDate.getFullYear(), currentDate.getMonth() + delta, 1);
+      annualYear = currentDate.getFullYear();
       selectedWeekByTheme = {};
       ensureMonthThemes(getMonthKey(currentDate), false);
+      render();
+    }
+
+    function jumpToMonth(mKey) {
+      const [y, m] = mKey.split("-").map(Number);
+      currentDate = new Date(y, m - 1, 1);
+      selectedWeekByTheme = {};
+      ensureMonthThemes(mKey, false);
+      switchTab("themes");
       render();
     }
 
@@ -1133,6 +1387,209 @@
 
     function closeCardInvoiceModal() { document.getElementById("cardInvoiceModal").classList.add("hidden"); }
 
+    // VISÃO ANUAL / PROJEÇÃO DE FUTURO
+    function changeAnnualYear(delta) {
+      annualYear += delta;
+      renderAnnualView();
+    }
+
+    function setAnnualMode(mode) {
+      annualMode = mode;
+      const activeCls = "py-2 text-xs font-semibold rounded-lg bg-white dark:bg-zinc-700 text-indigo-700 dark:text-white shadow-sm transition";
+      const idleCls = "py-2 text-xs font-semibold rounded-lg text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white transition";
+      document.getElementById("annualModePlannedBtn").className = mode === "planned" ? activeCls : idleCls;
+      document.getElementById("annualModeRealizedBtn").className = mode === "realized" ? activeCls : idleCls;
+      document.getElementById("annualModeHint").innerText = mode === "planned"
+        ? "Usando o orçamento definido em cada mês para projetar despesas e sobra futura."
+        : "Mostrando apenas os valores já lançados (fixos, parcelas e gastos avulsos).";
+      renderAnnualView();
+    }
+
+    function renderAnnualView() {
+      document.getElementById("annualYearLabel").innerText = annualYear;
+      const isDark = document.documentElement.classList.contains("dark");
+      const textColor = isDark ? "#a1a1aa" : "#64748b";
+      const gridColor = isDark ? "rgba(255,255,255,0.06)" : "rgba(15,23,42,0.06)";
+
+      const monthsData = [];
+      let sumIncome = 0, sumExpenses = 0, sumInvested = 0;
+
+      // Saldo vindo de dezembro do ano anterior (caso dezembro anterior esteja ticado)
+      const janKey = `${annualYear}-01`;
+      let prevCarry = getCarriedBalanceInto(janKey, annualMode);
+
+      const themeTotalsMap = {};
+
+      for (let m = 1; m <= 12; m++) {
+        const mKey = `${annualYear}-${String(m).padStart(2, "0")}`;
+        const { income, spent, invested } = getMonthBaseNumbers(mKey, annualMode);
+        const freeForFuture = income - spent; // Disponível antes dos aportes (linha 1 da planilha)
+        const monthCash = prevCarry + income - (spent + invested);
+        const carryEnabled = isCarryForwardEnabled(mKey);
+
+        monthsData.push({
+          mKey,
+          label: MONTH_SHORT_NAMES[m - 1],
+          income,
+          spent,
+          invested,
+          freeForFuture,
+          monthCash,
+          carryEnabled
+        });
+
+        sumIncome += income;
+        sumExpenses += spent;
+        sumInvested += invested;
+
+        // Acumular por tema no ano
+        const themes = getEffectiveBudgetThemes(mKey);
+        if (annualMode === "planned") {
+          Object.entries(themes).forEach(([tId, t]) => {
+            if (!themeTotalsMap[tId]) themeTotalsMap[tId] = { name: t.name, color: t.color || "#4f46e5", isInv: isInvestmentTheme(t), total: 0 };
+            themeTotalsMap[tId].total += Number(t.limit || 0);
+          });
+        } else {
+          Object.values(appData.expenses || {}).filter(e => e.monthKey === mKey).forEach(e => {
+            const t = themes[e.themeId] || { name: "Geral", color: "#64748b" };
+            if (!themeTotalsMap[e.themeId]) themeTotalsMap[e.themeId] = { name: t.name, color: t.color || "#64748b", isInv: isInvestmentTheme(t), total: 0 };
+            themeTotalsMap[e.themeId].total += Number(e.amount || 0);
+          });
+        }
+
+        prevCarry = carryEnabled ? monthCash : 0;
+      }
+
+      const annualFutureSavings = sumIncome - sumExpenses;
+      const annualFuturePct = sumIncome > 0 ? ((annualFutureSavings / sumIncome) * 100).toFixed(1) : "0.0";
+      const annualExpPct = sumIncome > 0 ? ((sumExpenses / sumIncome) * 100).toFixed(0) : "0";
+      const annualInvPct = sumIncome > 0 ? ((sumInvested / sumIncome) * 100).toFixed(0) : "0";
+      const decCash = monthsData[11]?.monthCash || 0;
+
+      document.getElementById("annualFutureSavings").innerText = formatBRL(annualFutureSavings);
+      document.getElementById("annualFuturePctHint").innerText = `${annualFuturePct}% da renda anual (Renda − Despesas)`;
+      document.getElementById("annualDecCash").innerText = formatBRL(decCash);
+      document.getElementById("annualTotalIncome").innerText = formatBRL(sumIncome);
+      document.getElementById("annualTotalExpenses").innerText = formatBRL(sumExpenses);
+      document.getElementById("annualExpensesPct").innerText = `${annualExpPct}% da renda`;
+      document.getElementById("annualTotalInvested").innerText = formatBRL(sumInvested);
+      document.getElementById("annualInvestedPct").innerText = `${annualInvPct}% da renda`;
+
+      // Tabela dos 12 meses
+      const tbody = document.getElementById("annualTableBody");
+      tbody.innerHTML = "";
+      const activeMonthKey = getMonthKey(currentDate);
+
+      monthsData.forEach(row => {
+        const sobraPct = row.income > 0 ? Math.round((row.freeForFuture / row.income) * 100) : 0;
+        const isCurrent = row.mKey === activeMonthKey;
+        const tr = document.createElement("tr");
+        tr.className = isCurrent ? "bg-indigo-50/70 dark:bg-indigo-950/30" : "";
+        tr.innerHTML = `
+          <td class="py-2 pr-2">
+            <button type="button" onclick="jumpToMonth('${row.mKey}')" class="font-bold text-indigo-600 dark:text-indigo-400 hover:underline">${row.label}</button>
+          </td>
+          <td class="py-2 px-1.5 text-right text-emerald-700 dark:text-emerald-400 font-medium">${formatCompactBRL(row.income)}</td>
+          <td class="py-2 px-1.5 text-right text-rose-600 dark:text-rose-400 font-medium">${formatCompactBRL(row.spent)}</td>
+          <td class="py-2 px-1.5 text-right text-teal-700 dark:text-teal-300 font-medium">${formatCompactBRL(row.invested)}</td>
+          <td class="py-2 px-1.5 text-right font-semibold ${row.freeForFuture < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-800 dark:text-zinc-100'}">
+            ${formatCompactBRL(row.freeForFuture)} <span class="text-[10px] font-normal text-slate-400">(${sobraPct}%)</span>
+          </td>
+          <td class="py-2 px-1.5 text-right font-bold ${row.monthCash < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'}">${formatCompactBRL(row.monthCash)}</td>
+          <td class="py-2 pl-1.5 text-center">
+            <input type="checkbox" ${row.carryEnabled ? "checked" : ""} onchange="setCarryForwardForMonth('${row.mKey}', this.checked)" class="w-4 h-4 accent-emerald-600 rounded cursor-pointer" title="Levar saldo de ${row.label} para o mês seguinte" />
+          </td>`;
+        tbody.appendChild(tr);
+      });
+
+      const tfoot = document.getElementById("annualTableFoot");
+      const totalSobraPct = sumIncome > 0 ? Math.round((annualFutureSavings / sumIncome) * 100) : 0;
+      tfoot.innerHTML = `
+        <tr class="text-slate-900 dark:text-white">
+          <td class="py-2.5 pr-2">TOTAL</td>
+          <td class="py-2.5 px-1.5 text-right text-emerald-700 dark:text-emerald-400">${formatCompactBRL(sumIncome)}</td>
+          <td class="py-2.5 px-1.5 text-right text-rose-600 dark:text-rose-400">${formatCompactBRL(sumExpenses)}</td>
+          <td class="py-2.5 px-1.5 text-right text-teal-700 dark:text-teal-300">${formatCompactBRL(sumInvested)}</td>
+          <td class="py-2.5 px-1.5 text-right">${formatCompactBRL(annualFutureSavings)} <span class="text-[10px] font-normal text-slate-400">(${totalSobraPct}%)</span></td>
+          <td class="py-2.5 px-1.5 text-right ${decCash < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'}">${formatCompactBRL(decCash)}</td>
+          <td></td>
+        </tr>`;
+
+      // Gráfico Anual
+      if (typeof Chart !== "undefined") {
+        if (annualChartInstance) annualChartInstance.destroy();
+        annualChartInstance = new Chart(document.getElementById("annualChartCanvas"), {
+          type: "bar",
+          data: {
+            labels: monthsData.map(m => m.label),
+            datasets: [
+              {
+                type: "line",
+                label: "Caixa Acum.",
+                data: monthsData.map(m => m.monthCash),
+                borderColor: "#10b981",
+                backgroundColor: "#10b981",
+                borderWidth: 2.5,
+                tension: 0.3,
+                pointRadius: 3,
+                yAxisID: "y"
+              },
+              {
+                type: "bar",
+                label: "Renda",
+                data: monthsData.map(m => m.income),
+                backgroundColor: isDark ? "rgba(52,211,153,0.45)" : "rgba(16,185,129,0.5)",
+                borderRadius: 4
+              },
+              {
+                type: "bar",
+                label: "Despesas",
+                data: monthsData.map(m => m.spent),
+                backgroundColor: isDark ? "rgba(251,113,133,0.65)" : "rgba(244,63,94,0.65)",
+                borderRadius: 4
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { labels: { color: textColor, boxWidth: 10, font: { size: 10 } } },
+              tooltip: { callbacks: { label: ctx => ` ${ctx.dataset.label}: ${formatBRL(ctx.parsed.y)}` } }
+            },
+            scales: {
+              x: { ticks: { color: textColor, font: { size: 10 } }, grid: { display: false } },
+              y: { ticks: { color: textColor, font: { size: 10 }, callback: v => "R$" + v }, grid: { color: gridColor } }
+            }
+          }
+        });
+      }
+
+      // Lista Anual por Tema
+      const themesListEl = document.getElementById("annualThemesList");
+      themesListEl.innerHTML = "";
+      const sortedThemes = Object.values(themeTotalsMap).filter(t => t.total !== 0).sort((a, b) => b.total - a.total);
+      if (sortedThemes.length === 0) {
+        themesListEl.innerHTML = `<p class="text-center text-xs text-slate-400 dark:text-zinc-500 py-3">Sem dados para este ano.</p>`;
+      } else {
+        sortedThemes.forEach(t => {
+          const pctCost = (!t.isInv && sumExpenses > 0) ? ((t.total / sumExpenses) * 100).toFixed(1) + "%" : "—";
+          const pctInc = sumIncome > 0 ? ((t.total / sumIncome) * 100).toFixed(1) + "%" : "0%";
+          const row = document.createElement("div");
+          row.className = "grid grid-cols-12 items-center text-xs py-2 gap-1";
+          row.innerHTML = `
+            <div class="col-span-5 flex items-center gap-2 min-w-0">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color:${t.color}"></span>
+              <span class="font-medium text-slate-700 dark:text-zinc-200 truncate">${t.name}</span>
+            </div>
+            <span class="col-span-3 text-right font-bold text-slate-900 dark:text-white">${formatBRL(t.total)}</span>
+            <span class="col-span-2 text-right text-[11px] text-slate-500 dark:text-zinc-400">${pctCost}</span>
+            <span class="col-span-2 text-right text-[11px] font-semibold text-indigo-600 dark:text-indigo-400">${pctInc}</span>`;
+          themesListEl.appendChild(row);
+        });
+      }
+    }
+
     function populateChartFilters(orderedThemes) {
       const cfg = getConfig() || { user1: "Fabíula", user2: "Samuel" };
       const personSel = document.getElementById("chartPersonFilter");
@@ -1224,7 +1681,6 @@
         return true;
       });
 
-      // 1. DISTRIBUIÇÃO POR TEMA (ORÇADO VS REALIZADO LADO A LADO)
       const distItems = [];
       orderedThemes.forEach(([tId, theme]) => {
         if (!includeInv && isInvestmentTheme(theme)) return;
@@ -1274,7 +1730,6 @@
         });
       }
 
-      // 2. ORÇADO VS GASTO POR TEMA
       const compareThemes = orderedThemes.filter(([, t]) => includeInv || !isInvestmentTheme(t));
       const compLabels = compareThemes.map(([, t]) => t.name.length > 14 ? t.name.slice(0, 14) + "…" : t.name);
       const compBudgets = compareThemes.map(([, t]) => Number(t.limit || 0));
@@ -1304,7 +1759,6 @@
         }
       });
 
-      // 3. EVOLUÇÃO ÚLTIMOS 6 MESES
       const last6Keys = [];
       for (let i = 5; i >= 0; i--) last6Keys.push(addMonthsToKey(mKey, -i));
 
@@ -1395,6 +1849,8 @@
       });
 
       const totalReceived = allIncomes.reduce((acc, cur) => acc + Number(cur.amount), 0);
+      const carryIn = getCarriedBalanceInto(mKey, "realized");
+      const carryOutEnabled = isCarryForwardEnabled(mKey);
 
       const grid = document.getElementById("themesGrid");
       grid.innerHTML = "";
@@ -1507,7 +1963,7 @@
 
       const totalRemaining = totalBudget - totalSpent;
       const totalRemainingToday = totalBudget - totalSpentToDate;
-      const cashBalance = totalReceived - (totalSpent + totalInvSpent);
+      const cashBalance = carryIn + totalReceived - (totalSpent + totalInvSpent);
 
       document.getElementById("totalBudget").innerText = formatBRL(totalBudget);
       document.getElementById("totalSpent").innerText = formatBRL(totalSpent);
@@ -1518,6 +1974,16 @@
       const topCashEl = document.getElementById("topCashBalance");
       topCashEl.innerText = formatBRL(cashBalance);
       topCashEl.className = `font-semibold block ${cashBalance < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'}`;
+      document.getElementById("topCarryInHint").innerText = carryIn !== 0
+        ? `${carryIn > 0 ? "+" : ""}${formatBRL(carryIn)} ant.`
+        : "";
+
+      document.getElementById("carryForwardToggle").checked = carryOutEnabled;
+      const cfBadge = document.getElementById("carryForwardStatusBadge");
+      cfBadge.innerText = carryOutEnabled ? "Levando ✓" : "Não leva";
+      cfBadge.className = carryOutEnabled
+        ? "text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 shrink-0"
+        : "text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-zinc-800 text-slate-500 dark:text-zinc-400 shrink-0";
 
       document.getElementById("totalCardSpent").innerText = formatBRL(totalCardPosted);
       document.getElementById("totalCardPendingHint").innerText = totalCardPending > 0 ? `+ ${formatBRL(totalCardPending)} a lançar` : "ver detalhes";
@@ -1531,10 +1997,16 @@
       remEl.innerText = formatBRL(totalRemaining);
       remEl.className = `text-xl sm:text-2xl font-bold mt-0.5 ${totalRemaining < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-900 dark:text-white'}`;
 
+      const freeIncPct = totalReceived > 0 ? Math.round(((totalReceived - totalSpent) / totalReceived) * 100) : null;
+      document.getElementById("savingsPctHint").innerText = freeIncPct !== null
+        ? `${freeIncPct}% da renda livre p/ futuro`
+        : "contando lançamentos futuros";
+
       renderExpensesList(allExpenses, themes, mKey);
-      renderIncomesList(allIncomes, totalSpent + totalInvSpent);
+      renderIncomesList(allIncomes, totalSpent + totalInvSpent, carryIn);
       populateChartFilters(orderedThemes);
       if (activeTab === "charts") renderCharts();
+      if (activeTab === "annual") renderAnnualView();
       lucide.createIcons();
       initSortableThemes();
     }
@@ -1590,7 +2062,7 @@
       });
     }
 
-    function renderIncomesList(allIncomes, totalOutflow) {
+    function renderIncomesList(allIncomes, totalOutflow, carryIn = 0) {
       const cfg = getConfig() || { user1: "Fabíula", user2: "Samuel" };
       document.getElementById("incUser1Label").innerText = cfg.user1;
       document.getElementById("incUser2Label").innerText = cfg.user2;
@@ -1598,13 +2070,16 @@
       const u1Total = allIncomes.filter(i => i.user === "user1").reduce((a, c) => a + Number(c.amount), 0);
       const u2Total = allIncomes.filter(i => i.user === "user2").reduce((a, c) => a + Number(c.amount), 0);
       const totalInc = allIncomes.reduce((a, c) => a + Number(c.amount), 0);
-      const cashBalance = totalInc - totalOutflow;
+      const cashBalance = carryIn + totalInc - totalOutflow;
 
       document.getElementById("incUser1Total").innerText = formatBRL(u1Total);
       document.getElementById("incUser2Total").innerText = formatBRL(u2Total);
       const balEl = document.getElementById("incCashBalance");
       balEl.innerText = formatBRL(cashBalance);
       balEl.className = `text-base font-bold ${cashBalance < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'}`;
+      document.getElementById("incCarryHint").innerText = carryIn !== 0
+        ? `inclui ${carryIn > 0 ? "+" : ""}${formatBRL(carryIn)} ant.`
+        : "";
 
       const listEl = document.getElementById("incomesList");
       listEl.innerHTML = "";
@@ -1617,6 +2092,9 @@
 
       sorted.forEach(inc => {
         const userInfo = getUserBadgeInfo(inc.user);
+        const recBadge = inc.type === "recurring"
+          ? `<span class="text-[10px] bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 px-1.5 py-0.5 rounded font-semibold">Fixo Mensal</span>`
+          : "";
         const item = document.createElement("div");
         item.className = "bg-white dark:bg-zinc-900 p-3.5 rounded-2xl shadow-sm border border-slate-100 dark:border-zinc-800 flex items-center justify-between gap-3";
         item.innerHTML = `
@@ -1627,6 +2105,7 @@
               <div class="flex flex-wrap items-center gap-1.5 mt-1">
                 <span class="text-xs text-slate-400 dark:text-zinc-500">${inc.date.split("-").reverse().join("/")}</span>
                 <span class="text-[10px] px-2 py-0.5 rounded-full font-semibold ${userInfo.cls}">${userInfo.name}</span>
+                ${recBadge}
               </div>
             </div>
           </div>
@@ -1645,21 +2124,40 @@
       document.getElementById("historyView").classList.toggle("hidden", tab !== "history");
       document.getElementById("incomesView").classList.toggle("hidden", tab !== "incomes");
       document.getElementById("chartsView").classList.toggle("hidden", tab !== "charts");
+      document.getElementById("annualView").classList.toggle("hidden", tab !== "annual");
 
-      const activeCls = "py-2 text-[11px] sm:text-sm font-semibold rounded-lg bg-white dark:bg-zinc-800 text-indigo-700 dark:text-white shadow-sm transition";
-      const idleCls = "py-2 text-[11px] sm:text-sm font-semibold rounded-lg text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white transition";
+      const activeCls = "py-2 text-[11px] sm:text-xs font-semibold rounded-lg bg-white dark:bg-zinc-800 text-indigo-700 dark:text-white shadow-sm transition";
+      const idleCls = "py-2 text-[11px] sm:text-xs font-semibold rounded-lg text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white transition";
 
       document.getElementById("tabThemesBtn").className = tab === "themes" ? activeCls : idleCls;
       document.getElementById("tabHistoryBtn").className = tab === "history" ? activeCls : idleCls;
       document.getElementById("tabIncomesBtn").className = tab === "incomes" ? activeCls : idleCls;
       document.getElementById("tabChartsBtn").className = tab === "charts" ? activeCls : idleCls;
+      document.getElementById("tabAnnualBtn").className = tab === "annual" ? activeCls : idleCls;
 
-      if (tab === "charts") {
-        setTimeout(() => renderCharts(), 30);
-      }
+      if (tab === "charts") setTimeout(() => renderCharts(), 30);
+      if (tab === "annual") setTimeout(() => renderAnnualView(), 30);
     }
 
     function filterHistoryByTheme(themeId) { selectedThemeFilter = themeId; switchTab("history"); render(); }
+
+    // RECEBIDOS (COM SUPORTE A FIXO MENSAL)
+    function setIncomeType(type) {
+      document.getElementById("incType").value = type;
+      const singleBtn = document.getElementById("incTypeSingleBtn");
+      const recBtn = document.getElementById("incTypeRecurringBtn");
+      singleBtn.className = type === "single"
+        ? "py-2 px-2 text-xs font-semibold rounded-lg border bg-emerald-600 text-white border-emerald-600 transition"
+        : "py-2 px-2 text-xs font-semibold rounded-lg border bg-white dark:bg-zinc-800 text-slate-600 dark:text-zinc-300 border-slate-200 dark:border-zinc-700 transition";
+      recBtn.className = type === "recurring"
+        ? "py-2 px-2 text-xs font-semibold rounded-lg border bg-emerald-600 text-white border-emerald-600 transition"
+        : "py-2 px-2 text-xs font-semibold rounded-lg border bg-white dark:bg-zinc-800 text-slate-600 dark:text-zinc-300 border-slate-200 dark:border-zinc-700 transition";
+
+      const isEditing = Boolean(document.getElementById("editIncomeId").value);
+      const keepingRecurring = isEditing && editingOriginalIncomeType === "recurring" && type === "recurring";
+      document.getElementById("incRecurringHint").classList.toggle("hidden", type !== "recurring" || keepingRecurring);
+      document.getElementById("incomeEditScopeBox").classList.toggle("hidden", !keepingRecurring);
+    }
 
     function openIncomeModal(editId = null) {
       const mKey = getMonthKey(currentDate);
@@ -1670,14 +2168,19 @@
       if (editId && appData.incomes && appData.incomes[editId]) {
         const inc = appData.incomes[editId];
         document.getElementById("editIncomeId").value = editId;
+        editingOriginalIncomeType = inc.type || "single";
         document.getElementById("incomeModalTitle").innerText = "Editar Pagamento Recebido";
         document.getElementById("incomeSubmitBtn").innerText = "Salvar Alterações";
         userSelect.value = inc.user;
         document.getElementById("incAmount").value = inc.amount;
         document.getElementById("incDate").value = inc.date;
         document.getElementById("incDesc").value = inc.desc;
+        const defRadio = document.querySelector('input[name="incomeEditScope"][value="current"]');
+        if (defRadio) defRadio.checked = true;
+        setIncomeType(editingOriginalIncomeType);
       } else {
         document.getElementById("editIncomeId").value = "";
+        editingOriginalIncomeType = null;
         document.getElementById("incomeModalTitle").innerText = "Lançar Pagamento Recebido";
         document.getElementById("incomeSubmitBtn").innerText = "Confirmar Recebimento";
         userSelect.value = cfg.activeUser || "user1";
@@ -1685,26 +2188,86 @@
         document.getElementById("incDate").value = (today.getFullYear() === currentDate.getFullYear() && today.getMonth() === currentDate.getMonth()) ? getTodayISO() : `${mKey}-01`;
         document.getElementById("incAmount").value = "";
         document.getElementById("incDesc").value = "";
+        setIncomeType("single");
       }
       document.getElementById("incomeModal").classList.remove("hidden");
     }
 
     function closeIncomeModal() { document.getElementById("incomeModal").classList.add("hidden"); }
 
+    function markIncomeDeleted(id) {
+      delete appData.incomes[id];
+      if (!appData.deletedIds) appData.deletedIds = {};
+      appData.deletedIds[id] = Date.now();
+    }
+
+    function createIncomesByType(type, { user, amount, date, desc }) {
+      const now = Date.now();
+      const groupId = "incgrp_" + now;
+      if (type === "recurring") {
+        for (let i = 0; i < 12; i++) {
+          const itemDate = i === 0 ? date : shiftDateByMonths(date, i);
+          const monthKey = itemDate.slice(0, 7);
+          const id = "inc_" + now + "_" + i + "_" + Math.random().toString(36).slice(2, 5);
+          appData.incomes[id] = { id, monthKey, user, amount, date: itemDate, desc, type: "recurring", groupId, updatedAt: now };
+          if (appData.deletedIds) delete appData.deletedIds[id];
+        }
+      } else {
+        const monthKey = date.slice(0, 7);
+        const id = "inc_" + now + "_" + Math.random().toString(36).slice(2, 6);
+        appData.incomes[id] = { id, monthKey, user, amount, date, desc, type: "single", groupId, updatedAt: now };
+        if (appData.deletedIds) delete appData.deletedIds[id];
+      }
+    }
+
     function submitIncome(e) {
       e.preventDefault();
       if (!appData.incomes) appData.incomes = {};
+      const now = Date.now();
       const editId = document.getElementById("editIncomeId").value;
       const user = document.getElementById("incUser").value;
       const amount = parseFloat(document.getElementById("incAmount").value);
       const date = document.getElementById("incDate").value;
       const desc = document.getElementById("incDesc").value.trim();
+      const newType = document.getElementById("incType").value;
       const monthKey = date.slice(0, 7);
 
-      const id = editId || ("inc_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6));
-      appData.incomes[id] = { id, monthKey, user, amount, date, desc, updatedAt: Date.now() };
-      if (appData.deletedIds) delete appData.deletedIds[id];
+      if (editId && appData.incomes[editId]) {
+        const target = appData.incomes[editId];
+        const originalMonthKey = target.monthKey;
+        const originalType = target.type || "single";
 
+        if (newType === originalType) {
+          target.user = user; target.amount = amount; target.date = date; target.monthKey = monthKey; target.desc = desc; target.updatedAt = now;
+          if (originalType === "recurring" && target.groupId) {
+            const scopeEl = document.querySelector('input[name="incomeEditScope"]:checked');
+            if (scopeEl && scopeEl.value === "future") {
+              const futureItems = Object.values(appData.incomes)
+                .filter(i => i.id !== target.id && i.groupId === target.groupId && i.monthKey >= originalMonthKey)
+                .sort((a, b) => a.monthKey.localeCompare(b.monthKey));
+              futureItems.forEach((item, idx) => {
+                const newDate = shiftDateByMonths(date, idx + 1);
+                item.user = user; item.amount = amount; item.desc = desc;
+                item.date = newDate; item.monthKey = newDate.slice(0, 7); item.updatedAt = now;
+              });
+            }
+          }
+        } else {
+          if (originalType === "recurring" && target.groupId) {
+            Object.values(appData.incomes).forEach(item => {
+              if (item.groupId === target.groupId && item.monthKey >= originalMonthKey) markIncomeDeleted(item.id);
+            });
+          } else {
+            markIncomeDeleted(editId);
+          }
+          createIncomesByType(newType, { user, amount, date, desc });
+        }
+        saveData();
+        closeIncomeModal();
+        return;
+      }
+
+      createIncomesByType(newType, { user, amount, date, desc });
       saveData();
       closeIncomeModal();
     }
@@ -1712,11 +2275,20 @@
     function deleteIncome(id) {
       const target = appData.incomes && appData.incomes[id];
       if (!target) return;
-      if (confirm(`Excluir recebimento "${target.desc}" (${formatBRL(target.amount)})?`)) {
-        delete appData.incomes[id];
-        if (!appData.deletedIds) appData.deletedIds = {};
-        appData.deletedIds[id] = Date.now();
-        saveData();
+      if (target.type === "recurring" && target.groupId) {
+        const choice = prompt(`Este é um recebimento fixo mensal.\nDigite 1 para excluir APENAS este mês.\nDigite 2 para excluir ESTE E TODOS OS MESES SEGUINTES.`);
+        if (choice === "1") { markIncomeDeleted(id); saveData(); }
+        else if (choice === "2") {
+          Object.values(appData.incomes).forEach(item => {
+            if (item.groupId === target.groupId && item.monthKey >= target.monthKey) markIncomeDeleted(item.id);
+          });
+          saveData();
+        }
+      } else {
+        if (confirm(`Excluir recebimento "${target.desc}" (${formatBRL(target.amount)})?`)) {
+          markIncomeDeleted(id);
+          saveData();
+        }
       }
     }
 
@@ -1828,7 +2400,6 @@
       const now = Date.now();
       const groupId = "grp_" + now;
       const cleanDesc = desc.replace(/\s*\(\d+\/\d+\)$/, "").trim();
-      const calBaseMonth = dateStr.slice(0, 7);
 
       if (type === "single") {
         ensureMonthThemes(baseMonthKey, false);
@@ -1840,23 +2411,21 @@
         const parcelAmount = mode === "total" ? Number((rawAmount / count).toFixed(2)) : rawAmount;
         for (let i = 0; i < count; i++) {
           const targetMonth = addMonthsToKey(baseMonthKey, i);
-          const itemCalMonth = addMonthsToKey(calBaseMonth, i);
           ensureMonthThemes(targetMonth, false);
           const id = "exp_" + now + "_" + i + "_" + Math.random().toString(36).slice(2, 5);
           const itemDate = i === 0
             ? dateStr
-            : (isCreditCard ? getCardCycleStartDate(targetMonth) : `${itemCalMonth}-${dateStr.slice(8, 10)}`);
+            : (isCreditCard ? getCardCycleStartDate(targetMonth) : shiftDateByMonths(dateStr, i));
           appData.expenses[id] = { id, monthKey: targetMonth, themeId, amount: parcelAmount, desc: `${cleanDesc} (${i + 1}/${count})`, date: itemDate, isCreditCard, user, type: "installment", installmentInfo: `${i + 1}/${count}`, groupId, updatedAt: now };
         }
       } else if (type === "recurring") {
         for (let i = 0; i < 12; i++) {
           const targetMonth = addMonthsToKey(baseMonthKey, i);
-          const itemCalMonth = addMonthsToKey(calBaseMonth, i);
           ensureMonthThemes(targetMonth, false);
           const id = "exp_" + now + "_" + i + "_" + Math.random().toString(36).slice(2, 5);
           const itemDate = i === 0
             ? dateStr
-            : (isCreditCard ? getCardCycleStartDate(targetMonth) : `${itemCalMonth}-${dateStr.slice(8, 10)}`);
+            : (isCreditCard ? getCardCycleStartDate(targetMonth) : shiftDateByMonths(dateStr, i));
           appData.expenses[id] = { id, monthKey: targetMonth, themeId, amount: rawAmount, desc: cleanDesc, date: itemDate, isCreditCard, user, type: "recurring", groupId, updatedAt: now };
         }
       }
@@ -1891,9 +2460,7 @@
           let firstDateStr = dateStr;
           if (target.groupId) {
             const groupItems = Object.values(appData.expenses).filter(i => i.groupId === target.groupId).sort((a, b) => a.date.localeCompare(b.date));
-            if (groupItems.length > 0) {
-              firstDateStr = groupItems[0].date;
-            }
+            if (groupItems.length > 0) firstDateStr = groupItems[0].date;
             groupItems.forEach(i => markExpenseDeleted(i.id));
           } else {
             markExpenseDeleted(editId);
@@ -1913,7 +2480,6 @@
             const scopeEl = document.querySelector('input[name="expenseEditScope"]:checked');
             if (scopeEl && scopeEl.value === "future" && target.groupId) {
               const baseDesc = desc.replace(/\s*\(\d+\/\d+\)$/, "").trim();
-              const calBaseMonth = dateStr.slice(0, 7);
               const futureItems = Object.values(appData.expenses)
                 .filter(item => item.id !== target.id && item.groupId === target.groupId && item.monthKey >= originalMonthKey)
                 .sort((a, b) => a.monthKey.localeCompare(b.monthKey));
@@ -1921,13 +2487,12 @@
               futureItems.forEach((item, idx) => {
                 const offset = idx + 1;
                 const newTargetMonth = addMonthsToKey(baseMonthKey, offset);
-                const newCalMonth = addMonthsToKey(calBaseMonth, offset);
                 item.themeId = themeId;
                 item.amount = finalAmount;
                 item.isCreditCard = isCreditCard;
                 item.user = user;
                 item.monthKey = newTargetMonth;
-                item.date = isCreditCard ? getCardCycleStartDate(newTargetMonth) : `${newCalMonth}-${dateStr.slice(8, 10)}`;
+                item.date = isCreditCard ? getCardCycleStartDate(newTargetMonth) : shiftDateByMonths(dateStr, offset);
                 item.updatedAt = now;
                 ensureMonthThemes(item.monthKey, false);
                 item.desc = (item.type === "installment" && item.installmentInfo) ? `${baseDesc} (${item.installmentInfo})` : desc;
