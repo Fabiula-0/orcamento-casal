@@ -121,17 +121,17 @@
         </button>
       </div>
 
-      <!-- SALDO HOJE vs SALDO PREVISTO (FIM DO MÊS) -->
+      <!-- SALDO DISPONÍVEL HOJE vs SALDO PREVISTO (FIM DO MÊS) -->
       <div class="grid grid-cols-2 gap-3 mb-4">
         <div class="bg-slate-50 dark:bg-zinc-800/70 p-3 rounded-xl border border-slate-100 dark:border-zinc-800">
-          <p class="text-[11px] font-semibold text-slate-500 dark:text-zinc-400 uppercase tracking-wide">Saldo Hoje</p>
+          <p class="text-[11px] font-semibold text-slate-500 dark:text-zinc-400 uppercase tracking-wide">Saldo Disponível Hoje</p>
           <p id="totalRemainingToday" class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white mt-0.5">R$ 0,00</p>
-          <span id="spentToDateHint" class="text-[10px] text-slate-400 dark:text-zinc-500 block mt-0.5">gasto até hoje: R$ 0,00</span>
+          <span id="spentToDateHint" class="text-[10px] text-slate-400 dark:text-zinc-500 block mt-0.5">considerando recebidos, gastos e investimentos lançados</span>
         </div>
         <div class="bg-indigo-50/70 dark:bg-indigo-950/30 p-3 rounded-xl border border-indigo-100 dark:border-indigo-900/50">
-          <p class="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 uppercase tracking-wide">Saldo Previsto (Mês)</p>
+          <p class="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 uppercase tracking-wide">Saldo Previsto (fim do mês)</p>
           <p id="totalRemaining" class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white mt-0.5">R$ 0,00</p>
-          <span id="savingsPctHint" class="text-[10px] text-indigo-500/80 dark:text-indigo-300/70 block mt-0.5">contando lançamentos futuros</span>
+          <span id="savingsPctHint" class="text-[10px] text-indigo-500/80 dark:text-indigo-300/70 block mt-0.5">após gastos e investimento reservado</span>
         </div>
       </div>
 
@@ -154,20 +154,13 @@
         </div>
       </div>
 
-      <!-- LINHA 2: RECEBIDOS, SALDO CAIXA (PÓS-INVESTIMENTO) e FATURA CARTÃO -->
-      <div class="grid grid-cols-3 gap-2 pt-3 mt-3 border-t border-slate-100 dark:border-zinc-800 text-sm">
+      <!-- LINHA 2: RECEBIDOS e FATURA CARTÃO -->
+      <div class="grid grid-cols-2 gap-2 pt-3 mt-3 border-t border-slate-100 dark:border-zinc-800 text-sm">
         <button type="button" onclick="switchTab('incomes')" class="text-left rounded-xl p-1.5 -m-1.5 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 transition group">
           <span class="text-[11px] text-emerald-600 dark:text-emerald-400 flex items-center gap-1 font-medium group-hover:underline">
             <i data-lucide="arrow-down-left" class="w-3 h-3"></i> Recebidos
           </span>
           <span id="totalReceived" class="font-semibold text-emerald-700 dark:text-emerald-300 block">R$ 0,00</span>
-        </button>
-        <button type="button" onclick="switchTab('incomes')" class="text-center rounded-xl p-1.5 -m-1.5 hover:bg-slate-50 dark:hover:bg-zinc-800/60 transition group">
-          <span class="text-[11px] text-slate-500 dark:text-zinc-400 flex items-center justify-center gap-1 font-medium group-hover:underline">
-            <i data-lucide="landmark" class="w-3 h-3"></i> Saldo Caixa
-          </span>
-          <span id="topCashBalance" class="font-semibold text-emerald-600 dark:text-emerald-400 block">R$ 0,00</span>
-          <span id="topCarryInHint" class="text-[10px] text-slate-400 dark:text-zinc-500 block leading-tight"></span>
         </button>
         <button type="button" onclick="openCardInvoiceModal()" class="text-right rounded-xl p-1.5 -m-1.5 hover:bg-violet-50 dark:hover:bg-violet-950/40 transition group">
           <span class="text-[11px] text-violet-600 dark:text-violet-400 flex items-center justify-end gap-1 font-medium group-hover:underline">
@@ -1845,7 +1838,7 @@
       const monthWeeks = getMonthWeeks(mKey);
 
       let totalBudget = 0, totalSpent = 0, totalSpentToDate = 0;
-      let totalInvGoal = 0, totalInvSpent = 0, totalInvCommitted = 0;
+      let totalInvGoal = 0, totalInvSpent = 0, totalInvSpentToDate = 0, totalInvCommitted = 0;
       let totalCardPosted = 0, totalCardPending = 0;
       const pendingInvThemes = [];
 
@@ -1857,6 +1850,7 @@
         if (isInvestmentTheme(theme)) {
           totalInvGoal += limit;
           totalInvSpent += spent;
+          totalInvSpentToDate += themeExps.filter(e => e.date <= todayISO).reduce((acc, cur) => acc + Number(cur.amount), 0);
           totalInvCommitted += Math.max(spent, limit);
           if (limit > spent) {
             pendingInvThemes.push({ id: tId, name: theme.name, color: theme.color || "#14b8a6", limit, spent, missing: limit - spent });
@@ -1990,8 +1984,11 @@
         grid.appendChild(card);
       });
 
-      const totalRemaining = totalBudget - totalSpent;
-      const totalRemainingToday = totalBudget - totalSpentToDate;
+      const totalReceivedToDate = allIncomes
+        .filter(income => income.date <= todayISO)
+        .reduce((acc, income) => acc + Number(income.amount), 0);
+      const totalOutflowToDate = totalSpentToDate + totalInvSpentToDate;
+      const totalRemainingToday = carryIn + totalReceivedToDate - totalOutflowToDate;
       // Saldo real (só o lançado) vs Saldo Caixa Livre (separando a meta de investimento)
       const cashBalanceReal = carryIn + totalReceived - (totalSpent + totalInvSpent);
       const cashBalanceFree = carryIn + totalReceived - (totalSpent + totalInvCommitted);
@@ -2003,15 +2000,6 @@
         ? `meta ${formatBRL(totalInvGoal)}${pendingInvTotal > 0 ? " (reserv.)" : " ✓"}`
         : "";
       document.getElementById("totalReceived").innerText = formatBRL(totalReceived);
-
-      const topCashEl = document.getElementById("topCashBalance");
-      topCashEl.innerText = formatBRL(cashBalanceFree);
-      topCashEl.className = `font-semibold block ${cashBalanceFree < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'}`;
-
-      const topCashHints = [];
-      if (pendingInvTotal > 0) topCashHints.push(`conta: ${formatBRL(cashBalanceReal)}`);
-      if (carryIn !== 0) topCashHints.push(`${carryIn > 0 ? "+" : ""}${formatBRL(carryIn)} ant.`);
-      document.getElementById("topCarryInHint").innerText = topCashHints.join(" • ");
 
       document.getElementById("carryForwardToggle").checked = carryOutEnabled;
       const cfBadge = document.getElementById("carryForwardStatusBadge");
@@ -2026,19 +2014,20 @@
       const remTodayEl = document.getElementById("totalRemainingToday");
       remTodayEl.innerText = formatBRL(totalRemainingToday);
       remTodayEl.className = `text-xl sm:text-2xl font-bold mt-0.5 ${totalRemainingToday < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-900 dark:text-white'}`;
-      document.getElementById("spentToDateHint").innerText = `gasto até hoje: ${formatBRL(totalSpentToDate)}`;
+      document.getElementById("spentToDateHint").innerText =
+        `recebido ${formatBRL(totalReceivedToDate)} − gastos/aportes ${formatBRL(totalOutflowToDate)}`;
 
       const remEl = document.getElementById("totalRemaining");
-      remEl.innerText = formatBRL(totalRemaining);
-      remEl.className = `text-xl sm:text-2xl font-bold mt-0.5 ${totalRemaining < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-900 dark:text-white'}`;
+      remEl.innerText = formatBRL(cashBalanceFree);
+      remEl.className = `text-xl sm:text-2xl font-bold mt-0.5 ${cashBalanceFree < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-900 dark:text-white'}`;
 
       if (totalReceived > 0) {
         const freeIncPct = Math.round(((totalReceived - totalSpent - totalInvCommitted) / totalReceived) * 100);
         document.getElementById("savingsPctHint").innerText = totalInvCommitted > 0
-          ? `${freeIncPct}% da renda livre pós-invest.`
-          : `${freeIncPct}% da renda livre p/ futuro`;
+          ? `caixa pós-investimento • ${freeIncPct}% da renda livre`
+          : `caixa previsto • ${freeIncPct}% da renda livre`;
       } else {
-        document.getElementById("savingsPctHint").innerText = "contando lançamentos futuros";
+        document.getElementById("savingsPctHint").innerText = "após gastos e investimento reservado";
       }
 
       renderExpensesList(allExpenses, allIncomes, themes, mKey, carryIn, pendingInvThemes, cashBalanceFree);
