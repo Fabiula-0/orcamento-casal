@@ -154,7 +154,7 @@
         </div>
       </div>
 
-      <!-- LINHA 2: RECEBIDOS, SALDO CAIXA e FATURA CARTÃO -->
+      <!-- LINHA 2: RECEBIDOS, SALDO CAIXA (PÓS-INVESTIMENTO) e FATURA CARTÃO -->
       <div class="grid grid-cols-3 gap-2 pt-3 mt-3 border-t border-slate-100 dark:border-zinc-800 text-sm">
         <button type="button" onclick="switchTab('incomes')" class="text-left rounded-xl p-1.5 -m-1.5 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 transition group">
           <span class="text-[11px] text-emerald-600 dark:text-emerald-400 flex items-center gap-1 font-medium group-hover:underline">
@@ -167,7 +167,7 @@
             <i data-lucide="landmark" class="w-3 h-3"></i> Saldo Caixa
           </span>
           <span id="topCashBalance" class="font-semibold text-emerald-600 dark:text-emerald-400 block">R$ 0,00</span>
-          <span id="topCarryInHint" class="text-[10px] text-slate-400 dark:text-zinc-500 block"></span>
+          <span id="topCarryInHint" class="text-[10px] text-slate-400 dark:text-zinc-500 block leading-tight"></span>
         </button>
         <button type="button" onclick="openCardInvoiceModal()" class="text-right rounded-xl p-1.5 -m-1.5 hover:bg-violet-50 dark:hover:bg-violet-950/40 transition group">
           <span class="text-[11px] text-violet-600 dark:text-violet-400 flex items-center justify-end gap-1 font-medium group-hover:underline">
@@ -256,7 +256,7 @@
         <div class="bg-white dark:bg-zinc-900 p-3 rounded-2xl border border-slate-100 dark:border-zinc-800">
           <span class="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 block">Saldo Caixa</span>
           <span id="incCashBalance" class="text-base font-bold text-slate-900 dark:text-white">R$ 0,00</span>
-          <span id="incCarryHint" class="text-[10px] text-slate-400 dark:text-zinc-500 block"></span>
+          <span id="incCarryHint" class="text-[10px] text-slate-400 dark:text-zinc-500 block leading-tight"></span>
         </div>
       </div>
 
@@ -376,7 +376,7 @@
       <div class="bg-gradient-to-br from-emerald-600 to-teal-700 dark:from-emerald-900/90 dark:to-teal-950 text-white rounded-2xl p-4 shadow-md">
         <div class="flex items-start justify-between gap-2">
           <div>
-            <p class="text-[11px] font-semibold uppercase tracking-wider text-emerald-100">Disponível para o Futuro no Ano</p>
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-emerald-100">Sobra Livre no Ano (pós-invest.)</p>
             <p id="annualFutureSavings" class="text-2xl sm:text-3xl font-bold mt-0.5">R$ 0,00</p>
             <p id="annualFuturePctHint" class="text-xs text-emerald-100 mt-0.5">0% da renda anual</p>
           </div>
@@ -397,7 +397,7 @@
             <span id="annualExpensesPct" class="text-[10px] text-emerald-100/90 block"></span>
           </div>
           <div class="text-right">
-            <span class="text-emerald-100/80 block text-[10px]">Investimentos</span>
+            <span class="text-emerald-100/80 block text-[10px]">Invest. Reserv.</span>
             <span id="annualTotalInvested" class="font-bold">R$ 0,00</span>
             <span id="annualInvestedPct" class="text-[10px] text-emerald-100/90 block"></span>
           </div>
@@ -417,7 +417,7 @@
           <span class="text-[10px] text-slate-400 dark:text-zinc-500">Toque no mês para abrir • Tique para levar saldo</span>
         </div>
         <div class="overflow-x-auto -mx-2 px-2">
-          <table class="w-full text-xs text-left border-collapse min-w-[520px]">
+          <table class="w-full text-xs text-left border-collapse min-w-[540px]">
             <thead>
               <tr class="text-[10px] uppercase text-slate-400 dark:text-zinc-500 border-b border-slate-100 dark:border-zinc-800">
                 <th class="py-2 pr-2">Mês</th>
@@ -530,7 +530,7 @@
           </label>
           <label class="flex items-center gap-2 text-xs font-medium text-slate-800 dark:text-zinc-200 cursor-pointer">
             <input type="radio" name="incomeEditScope" value="future" class="accent-emerald-600 w-4 h-4" />
-            <span>Este e todos os próximos meses vinculados</span>
+            <span>Este e todos os próximos meses</span>
           </label>
         </div>
 
@@ -724,6 +724,7 @@
     let editingOriginalType = null;
     let editingOriginalInstallments = null;
     let editingOriginalIncomeType = null;
+    let editingIncomeHasFutureMatches = false;
     let activeTab = "themes";
     let quickAddHandled = false;
 
@@ -802,7 +803,6 @@
       return d.toLocaleDateString("pt-BR", { month: "short" }).replace(".", "") + "/" + String(y).slice(2);
     }
 
-    // SEMANAS COMPLETAS (SÁBADO A SEXTA) ALINHADAS AO CICLO DA FATURA
     function getMonthWeeks(mKey) {
       const prevKey = addMonthsToKey(mKey, -1);
       const [pYear, pMonth] = prevKey.split("-").map(Number);
@@ -889,6 +889,7 @@
       return DEFAULT_THEMES;
     }
 
+    // Reserva a meta de investimento por tema (sem descontar duas vezes quando o aporte for lançado)
     function getMonthBaseNumbers(mKey, mode = "realized") {
       const themes = getEffectiveBudgetThemes(mKey);
       const incomes = Object.values(appData.incomes || {}).filter(i => i.monthKey === mKey);
@@ -901,17 +902,50 @@
           if (isInvestmentTheme(t)) totalInv += lim;
           else totalSpent += lim;
         });
-        return { income: totalIncome, spent: totalSpent, invested: totalInv };
+        return {
+          income: totalIncome,
+          spent: totalSpent,
+          invested: totalInv,
+          invGoal: totalInv,
+          invCommitted: totalInv,
+          pendingInv: 0
+        };
       }
 
       const exps = Object.values(appData.expenses || {}).filter(e => e.monthKey === mKey);
-      let totalSpent = 0, totalInv = 0;
+      let totalSpent = 0, totalInv = 0, totalInvGoal = 0, invCommitted = 0;
+      const invSpentByTheme = {};
+
       exps.forEach(e => {
         const t = themes[e.themeId];
-        if (isInvestmentTheme(t)) totalInv += Number(e.amount || 0);
-        else totalSpent += Number(e.amount || 0);
+        if (isInvestmentTheme(t)) {
+          const amt = Number(e.amount || 0);
+          totalInv += amt;
+          invSpentByTheme[e.themeId] = (invSpentByTheme[e.themeId] || 0) + amt;
+        } else {
+          totalSpent += Number(e.amount || 0);
+        }
       });
-      return { income: totalIncome, spent: totalSpent, invested: totalInv };
+
+      Object.entries(themes).forEach(([tId, t]) => {
+        if (!isInvestmentTheme(t)) return;
+        const lim = Number(t.limit || 0);
+        const sp = invSpentByTheme[tId] || 0;
+        totalInvGoal += lim;
+        invCommitted += Math.max(sp, lim);
+        delete invSpentByTheme[tId];
+      });
+      Object.values(invSpentByTheme).forEach(sp => { invCommitted += sp; });
+
+      const pendingInv = Math.max(0, invCommitted - totalInv);
+      return {
+        income: totalIncome,
+        spent: totalSpent,
+        invested: totalInv,
+        invGoal: totalInvGoal,
+        invCommitted,
+        pendingInv
+      };
     }
 
     function getCarriedBalanceInto(targetMonthKey, mode = "realized") {
@@ -924,8 +958,8 @@
       }
       let running = 0;
       chain.forEach(k => {
-        const { income, spent, invested } = getMonthBaseNumbers(k, mode);
-        running = running + income - (spent + invested);
+        const { income, spent, invCommitted } = getMonthBaseNumbers(k, mode);
+        running = running + income - (spent + invCommitted);
       });
       return running;
     }
@@ -1321,6 +1355,15 @@
       });
     }
 
+    function openPendingInvestmentModal(themeId, pendingAmount) {
+      openExpenseModal(themeId);
+      const amtEl = document.getElementById("expAmount");
+      const descEl = document.getElementById("expDesc");
+      if (amtEl && pendingAmount > 0) amtEl.value = Number(pendingAmount).toFixed(2);
+      if (descEl && !descEl.value) descEl.value = "Aporte mensal";
+      setTimeout(() => amtEl?.focus(), 100);
+    }
+
     function openCardInvoiceModal() {
       const mKey = getMonthKey(currentDate);
       const themes = appData.budgets[mKey] || {};
@@ -1403,8 +1446,8 @@
       document.getElementById("annualModePlannedBtn").className = mode === "planned" ? activeCls : idleCls;
       document.getElementById("annualModeRealizedBtn").className = mode === "realized" ? activeCls : idleCls;
       document.getElementById("annualModeHint").innerText = mode === "planned"
-        ? "Usando o orçamento definido em cada mês para projetar despesas e sobra futura."
-        : "Mostrando apenas os valores já lançados (fixos, parcelas e gastos avulsos).";
+        ? "Usando o orçamento definido em cada mês para projetar despesas, investimentos e sobra livre."
+        : "Mostrando o que já foi lançado e reservando a meta de investimento pendente em cada mês.";
       renderAnnualView();
     }
 
@@ -1415,7 +1458,7 @@
       const gridColor = isDark ? "rgba(255,255,255,0.06)" : "rgba(15,23,42,0.06)";
 
       const monthsData = [];
-      let sumIncome = 0, sumExpenses = 0, sumInvested = 0;
+      let sumIncome = 0, sumExpenses = 0, sumInvCommitted = 0, sumInvLaunched = 0;
 
       const janKey = `${annualYear}-01`;
       let prevCarry = getCarriedBalanceInto(janKey, annualMode);
@@ -1423,16 +1466,17 @@
 
       for (let m = 1; m <= 12; m++) {
         const mKey = `${annualYear}-${String(m).padStart(2, "0")}`;
-        const { income, spent, invested } = getMonthBaseNumbers(mKey, annualMode);
-        const freeForFuture = income - spent;
-        const monthCash = prevCarry + income - (spent + invested);
+        const { income, spent, invested, invGoal, invCommitted } = getMonthBaseNumbers(mKey, annualMode);
+        const freeAfterInv = income - spent - invCommitted;
+        const monthCash = prevCarry + freeAfterInv;
         const carryEnabled = isCarryForwardEnabled(mKey);
 
-        monthsData.push({ mKey, label: MONTH_SHORT_NAMES[m - 1], income, spent, invested, freeForFuture, monthCash, carryEnabled });
+        monthsData.push({ mKey, label: MONTH_SHORT_NAMES[m - 1], income, spent, invested, invGoal, invCommitted, freeAfterInv, monthCash, carryEnabled });
 
         sumIncome += income;
         sumExpenses += spent;
-        sumInvested += invested;
+        sumInvCommitted += invCommitted;
+        sumInvLaunched += invested;
 
         const themes = getEffectiveBudgetThemes(mKey);
         if (annualMode === "planned") {
@@ -1451,28 +1495,34 @@
         prevCarry = carryEnabled ? monthCash : 0;
       }
 
-      const annualFutureSavings = sumIncome - sumExpenses;
-      const annualFuturePct = sumIncome > 0 ? ((annualFutureSavings / sumIncome) * 100).toFixed(1) : "0.0";
+      const annualFreeAfterInv = sumIncome - sumExpenses - sumInvCommitted;
+      const annualPreInv = sumIncome - sumExpenses;
+      const annualFreePct = sumIncome > 0 ? ((annualFreeAfterInv / sumIncome) * 100).toFixed(1) : "0.0";
       const annualExpPct = sumIncome > 0 ? ((sumExpenses / sumIncome) * 100).toFixed(0) : "0";
-      const annualInvPct = sumIncome > 0 ? ((sumInvested / sumIncome) * 100).toFixed(0) : "0";
+      const annualInvPct = sumIncome > 0 ? ((sumInvCommitted / sumIncome) * 100).toFixed(0) : "0";
       const decCash = monthsData[11]?.monthCash || 0;
 
-      document.getElementById("annualFutureSavings").innerText = formatBRL(annualFutureSavings);
-      document.getElementById("annualFuturePctHint").innerText = `${annualFuturePct}% da renda anual (Renda − Despesas)`;
+      document.getElementById("annualFutureSavings").innerText = formatBRL(annualFreeAfterInv);
+      document.getElementById("annualFuturePctHint").innerText = `${annualFreePct}% da renda livre • antes invest.: ${formatBRL(annualPreInv)}`;
       document.getElementById("annualDecCash").innerText = formatBRL(decCash);
       document.getElementById("annualTotalIncome").innerText = formatBRL(sumIncome);
       document.getElementById("annualTotalExpenses").innerText = formatBRL(sumExpenses);
       document.getElementById("annualExpensesPct").innerText = `${annualExpPct}% da renda`;
-      document.getElementById("annualTotalInvested").innerText = formatBRL(sumInvested);
-      document.getElementById("annualInvestedPct").innerText = `${annualInvPct}% da renda`;
+      document.getElementById("annualTotalInvested").innerText = formatBRL(sumInvCommitted);
+      document.getElementById("annualInvestedPct").innerText = annualMode === "realized" && sumInvLaunched < sumInvCommitted
+        ? `${annualInvPct}% (${formatCompactBRL(sumInvLaunched)} lanç.)`
+        : `${annualInvPct}% da renda`;
 
       const tbody = document.getElementById("annualTableBody");
       tbody.innerHTML = "";
       const activeMonthKey = getMonthKey(currentDate);
 
       monthsData.forEach(row => {
-        const sobraPct = row.income > 0 ? Math.round((row.freeForFuture / row.income) * 100) : 0;
+        const sobraPct = row.income > 0 ? Math.round((row.freeAfterInv / row.income) * 100) : 0;
         const isCurrent = row.mKey === activeMonthKey;
+        const invHint = (annualMode === "realized" && row.invCommitted > row.invested)
+          ? `<span class="block text-[9px] text-slate-400 font-normal">${formatCompactBRL(row.invested)} lanç.</span>`
+          : "";
         const tr = document.createElement("tr");
         tr.className = isCurrent ? "bg-indigo-50/70 dark:bg-indigo-950/30" : "";
         tr.innerHTML = `
@@ -1481,9 +1531,9 @@
           </td>
           <td class="py-2 px-1.5 text-right text-emerald-700 dark:text-emerald-400 font-medium">${formatCompactBRL(row.income)}</td>
           <td class="py-2 px-1.5 text-right text-rose-600 dark:text-rose-400 font-medium">${formatCompactBRL(row.spent)}</td>
-          <td class="py-2 px-1.5 text-right text-teal-700 dark:text-teal-300 font-medium">${formatCompactBRL(row.invested)}</td>
-          <td class="py-2 px-1.5 text-right font-semibold ${row.freeForFuture < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-800 dark:text-zinc-100'}">
-            ${formatCompactBRL(row.freeForFuture)} <span class="text-[10px] font-normal text-slate-400">(${sobraPct}%)</span>
+          <td class="py-2 px-1.5 text-right text-teal-700 dark:text-teal-300 font-medium leading-tight">${formatCompactBRL(row.invCommitted)}${invHint}</td>
+          <td class="py-2 px-1.5 text-right font-semibold ${row.freeAfterInv < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-800 dark:text-zinc-100'}">
+            ${formatCompactBRL(row.freeAfterInv)} <span class="text-[10px] font-normal text-slate-400">(${sobraPct}%)</span>
           </td>
           <td class="py-2 px-1.5 text-right font-bold ${row.monthCash < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'}">${formatCompactBRL(row.monthCash)}</td>
           <td class="py-2 pl-1.5 text-center">
@@ -1493,14 +1543,14 @@
       });
 
       const tfoot = document.getElementById("annualTableFoot");
-      const totalSobraPct = sumIncome > 0 ? Math.round((annualFutureSavings / sumIncome) * 100) : 0;
+      const totalSobraPct = sumIncome > 0 ? Math.round((annualFreeAfterInv / sumIncome) * 100) : 0;
       tfoot.innerHTML = `
         <tr class="text-slate-900 dark:text-white">
           <td class="py-2.5 pr-2">TOTAL</td>
           <td class="py-2.5 px-1.5 text-right text-emerald-700 dark:text-emerald-400">${formatCompactBRL(sumIncome)}</td>
           <td class="py-2.5 px-1.5 text-right text-rose-600 dark:text-rose-400">${formatCompactBRL(sumExpenses)}</td>
-          <td class="py-2.5 px-1.5 text-right text-teal-700 dark:text-teal-300">${formatCompactBRL(sumInvested)}</td>
-          <td class="py-2.5 px-1.5 text-right">${formatCompactBRL(annualFutureSavings)} <span class="text-[10px] font-normal text-slate-400">(${totalSobraPct}%)</span></td>
+          <td class="py-2.5 px-1.5 text-right text-teal-700 dark:text-teal-300">${formatCompactBRL(sumInvCommitted)}</td>
+          <td class="py-2.5 px-1.5 text-right ${annualFreeAfterInv < 0 ? 'text-rose-600 dark:text-rose-400' : ''}">${formatCompactBRL(annualFreeAfterInv)} <span class="text-[10px] font-normal text-slate-400">(${totalSobraPct}%)</span></td>
           <td class="py-2.5 px-1.5 text-right ${decCash < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'}">${formatCompactBRL(decCash)}</td>
           <td></td>
         </tr>`;
@@ -1795,17 +1845,30 @@
       const monthWeeks = getMonthWeeks(mKey);
 
       let totalBudget = 0, totalSpent = 0, totalSpentToDate = 0;
-      let totalInvGoal = 0, totalInvSpent = 0;
+      let totalInvGoal = 0, totalInvSpent = 0, totalInvCommitted = 0;
       let totalCardPosted = 0, totalCardPending = 0;
+      const pendingInvThemes = [];
 
       orderedThemes.forEach(([tId, theme]) => {
         const themeExps = allExpenses.filter(e => e.themeId === tId);
         const spent = themeExps.reduce((acc, cur) => acc + Number(cur.amount), 0);
         const spentToDate = themeExps.filter(e => e.date <= todayISO).reduce((acc, cur) => acc + Number(cur.amount), 0);
         const limit = Number(theme.limit);
-        if (isInvestmentTheme(theme)) { totalInvGoal += limit; totalInvSpent += spent; }
-        else { totalBudget += limit; totalSpent += spent; totalSpentToDate += spentToDate; }
+        if (isInvestmentTheme(theme)) {
+          totalInvGoal += limit;
+          totalInvSpent += spent;
+          totalInvCommitted += Math.max(spent, limit);
+          if (limit > spent) {
+            pendingInvThemes.push({ id: tId, name: theme.name, color: theme.color || "#14b8a6", limit, spent, missing: limit - spent });
+          }
+        } else {
+          totalBudget += limit;
+          totalSpent += spent;
+          totalSpentToDate += spentToDate;
+        }
       });
+
+      const pendingInvTotal = Math.max(0, totalInvCommitted - totalInvSpent);
 
       allExpenses.forEach(e => {
         if (Boolean(e.isCreditCard)) {
@@ -1876,7 +1939,7 @@
                 <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-teal-50 dark:bg-teal-950 text-teal-700 dark:text-teal-300">${pctLimitRaw}% da meta</span>
               </div>
               <p class="text-2xl font-bold text-teal-700 dark:text-teal-300">${formatBRL(spent)}</p>
-              <p class="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">Meta: ${formatBRL(limit)} ${remaining > 0 ? `(faltam ${formatBRL(remaining)})` : '(meta atingida ✓)'}</p>
+              <p class="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">Meta: ${formatBRL(limit)} ${remaining > 0 ? `(reserv. ${formatBRL(remaining)} a lançar)` : '(meta atingida ✓)'}</p>
               <div class="w-full h-2.5 bg-slate-100 dark:bg-zinc-800 rounded-full overflow-hidden mt-3">
                 <div class="h-full bg-teal-500 transition-all duration-300" style="width: ${pctUsed}%"></div>
               </div>
@@ -1929,20 +1992,26 @@
 
       const totalRemaining = totalBudget - totalSpent;
       const totalRemainingToday = totalBudget - totalSpentToDate;
-      const cashBalance = carryIn + totalReceived - (totalSpent + totalInvSpent);
+      // Saldo real (só o lançado) vs Saldo Caixa Livre (separando a meta de investimento)
+      const cashBalanceReal = carryIn + totalReceived - (totalSpent + totalInvSpent);
+      const cashBalanceFree = carryIn + totalReceived - (totalSpent + totalInvCommitted);
 
       document.getElementById("totalBudget").innerText = formatBRL(totalBudget);
       document.getElementById("totalSpent").innerText = formatBRL(totalSpent);
       document.getElementById("totalInvested").innerText = formatBRL(totalInvSpent);
-      document.getElementById("totalInvestedGoalHint").innerText = totalInvGoal > 0 ? `meta ${formatBRL(totalInvGoal)}` : "";
+      document.getElementById("totalInvestedGoalHint").innerText = totalInvGoal > 0
+        ? `meta ${formatBRL(totalInvGoal)}${pendingInvTotal > 0 ? " (reserv.)" : " ✓"}`
+        : "";
       document.getElementById("totalReceived").innerText = formatBRL(totalReceived);
 
       const topCashEl = document.getElementById("topCashBalance");
-      topCashEl.innerText = formatBRL(cashBalance);
-      topCashEl.className = `font-semibold block ${cashBalance < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'}`;
-      document.getElementById("topCarryInHint").innerText = carryIn !== 0
-        ? `${carryIn > 0 ? "+" : ""}${formatBRL(carryIn)} ant.`
-        : "";
+      topCashEl.innerText = formatBRL(cashBalanceFree);
+      topCashEl.className = `font-semibold block ${cashBalanceFree < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'}`;
+
+      const topCashHints = [];
+      if (pendingInvTotal > 0) topCashHints.push(`conta: ${formatBRL(cashBalanceReal)}`);
+      if (carryIn !== 0) topCashHints.push(`${carryIn > 0 ? "+" : ""}${formatBRL(carryIn)} ant.`);
+      document.getElementById("topCarryInHint").innerText = topCashHints.join(" • ");
 
       document.getElementById("carryForwardToggle").checked = carryOutEnabled;
       const cfBadge = document.getElementById("carryForwardStatusBadge");
@@ -1963,13 +2032,17 @@
       remEl.innerText = formatBRL(totalRemaining);
       remEl.className = `text-xl sm:text-2xl font-bold mt-0.5 ${totalRemaining < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-900 dark:text-white'}`;
 
-      const freeIncPct = totalReceived > 0 ? Math.round(((totalReceived - totalSpent) / totalReceived) * 100) : null;
-      document.getElementById("savingsPctHint").innerText = freeIncPct !== null
-        ? `${freeIncPct}% da renda livre p/ futuro`
-        : "contando lançamentos futuros";
+      if (totalReceived > 0) {
+        const freeIncPct = Math.round(((totalReceived - totalSpent - totalInvCommitted) / totalReceived) * 100);
+        document.getElementById("savingsPctHint").innerText = totalInvCommitted > 0
+          ? `${freeIncPct}% da renda livre pós-invest.`
+          : `${freeIncPct}% da renda livre p/ futuro`;
+      } else {
+        document.getElementById("savingsPctHint").innerText = "contando lançamentos futuros";
+      }
 
-      renderExpensesList(allExpenses, allIncomes, themes, mKey, carryIn);
-      renderIncomesList(allIncomes, totalSpent + totalInvSpent, carryIn);
+      renderExpensesList(allExpenses, allIncomes, themes, mKey, carryIn, pendingInvThemes, cashBalanceFree);
+      renderIncomesList(allIncomes, totalSpent + totalInvCommitted, carryIn, pendingInvTotal, cashBalanceReal);
       populateChartFilters(orderedThemes);
       if (activeTab === "charts") renderCharts();
       if (activeTab === "annual") renderAnnualView();
@@ -1977,14 +2050,13 @@
       initSortableThemes();
     }
 
-    function renderExpensesList(allExpenses, allIncomes, themes, mKey, carryIn = 0) {
+    function renderExpensesList(allExpenses, allIncomes, themes, mKey, carryIn = 0, pendingInvThemes = [], cashBalanceFree = 0) {
       const listEl = document.getElementById("expensesList");
       const titleEl = document.getElementById("historyTitle");
       const subEl = document.getElementById("historySubtitle");
       const clearBtn = document.getElementById("clearFilterBtn");
       listEl.innerHTML = "";
 
-      // MODO 1: FILTRADO POR TEMA ESPECÍFICO (mostra todos os lançamentos do tema, inclusive cartão)
       if (selectedThemeFilter && themes[selectedThemeFilter]) {
         const filtered = allExpenses
           .filter(e => e.themeId === selectedThemeFilter)
@@ -2032,7 +2104,6 @@
         return;
       }
 
-      // MODO 2: EXTRATO DA CONTA (ENTRADAS + CONTAS FORA DO CARTÃO + FATURA CONSOLIDADA NO DIA 12 + SALDO POR DIA)
       titleEl.innerText = "Extrato da Conta";
       subEl.innerText = "Entradas, contas fora do cartão e fatura consolidada no dia 12";
       clearBtn.classList.add("hidden");
@@ -2040,7 +2111,6 @@
       const todayISO = getTodayISO();
       const movements = [];
 
-      // 1. Entradas do mês
       (allIncomes || []).forEach(inc => {
         movements.push({
           kind: "income",
@@ -2054,7 +2124,6 @@
         });
       });
 
-      // 2. Saídas fora do cartão
       const cardExpenses = [];
       (allExpenses || []).forEach(exp => {
         if (Boolean(exp.isCreditCard)) {
@@ -2076,7 +2145,6 @@
         }
       });
 
-      // 3. Fatura consolidada do cartão no dia 12
       if (cardExpenses.length > 0) {
         const cardTotal = cardExpenses.reduce((acc, cur) => acc + Number(cur.amount || 0), 0);
         movements.push({
@@ -2089,7 +2157,6 @@
         });
       }
 
-      // Banner de saldo trazido do mês anterior (se houver)
       if (carryIn !== 0) {
         const carryBox = document.createElement("div");
         carryBox.className = "bg-slate-100/90 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-2xl px-4 py-3 flex items-center justify-between";
@@ -2102,7 +2169,7 @@
         listEl.appendChild(carryBox);
       }
 
-      if (movements.length === 0) {
+      if (movements.length === 0 && pendingInvThemes.length === 0) {
         const empty = document.createElement("div");
         empty.className = "bg-white dark:bg-zinc-900 rounded-2xl p-8 text-center text-slate-400 dark:text-zinc-500 text-sm border border-slate-100 dark:border-zinc-800";
         empty.innerText = "Nenhuma movimentação na conta neste mês.";
@@ -2110,10 +2177,8 @@
         return;
       }
 
-      // Ordenar cronologicamente (do dia 01 ao fim do mês)
       movements.sort((a, b) => a.date.localeCompare(b.date) || a.sortOrder - b.sortOrder);
 
-      // Agrupar por dia
       const groupedByDate = [];
       movements.forEach(mv => {
         let lastGroup = groupedByDate[groupedByDate.length - 1];
@@ -2199,7 +2264,6 @@
               </div>`;
           }
 
-          // Saída fora do cartão
           const theme = themes[mv.themeId] || { name: "Geral", color: "#64748b" };
           const userInfo = getUserBadgeInfo(mv.user);
           const isRefund = mv.rawAmount < 0;
@@ -2239,9 +2303,47 @@
         dayCard.innerHTML = headerHtml + `<div>${rowsHtml}</div>`;
         listEl.appendChild(dayCard);
       });
+
+      // Bloco de reserva de investimento pendente (mantém o saldo separado até o aporte ser lançado)
+      if (pendingInvThemes.length > 0) {
+        const resCard = document.createElement("div");
+        resCard.className = "bg-teal-50/60 dark:bg-teal-950/25 rounded-2xl border border-dashed border-teal-300 dark:border-teal-800/80 overflow-hidden";
+
+        const resHeader = `
+          <div class="px-3.5 py-2.5 bg-teal-100/60 dark:bg-teal-950/50 border-b border-teal-200/70 dark:border-teal-900/60 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5">
+              <i data-lucide="lock" class="w-3.5 h-3.5 text-teal-700 dark:text-teal-400"></i>
+              <span class="text-xs font-bold text-teal-900 dark:text-teal-200">Reserva p/ Investimento</span>
+              <span class="text-[9px] uppercase font-bold px-1.5 py-0.5 rounded bg-teal-200/70 dark:bg-teal-900 text-teal-800 dark:text-teal-200">Separado</span>
+            </div>
+            <div class="text-right">
+              <span class="text-[10px] text-teal-700/80 dark:text-teal-400 mr-1">Caixa livre:</span>
+              <span class="text-xs font-bold ${cashBalanceFree < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-700 dark:text-emerald-300'}">${formatBRL(cashBalanceFree)}</span>
+            </div>
+          </div>`;
+
+        const resRows = pendingInvThemes.map(item => `
+          <div class="p-3.5 flex items-center justify-between gap-2 border-b border-teal-200/50 dark:border-teal-900/40 last:border-0">
+            <div class="min-w-0">
+              <p class="font-semibold text-teal-950 dark:text-teal-100 text-sm truncate">${item.name} (meta pendente)</p>
+              <p class="text-[11px] text-teal-700/80 dark:text-teal-300/80 mt-0.5">
+                Já descontado no Saldo Caixa • falta lançar o aporte
+              </p>
+            </div>
+            <div class="flex flex-col items-end gap-1 shrink-0">
+              <span class="font-bold text-teal-800 dark:text-teal-300 text-sm">− ${formatBRL(item.missing)}</span>
+              <button type="button" onclick="openPendingInvestmentModal('${item.id}', ${item.missing})" class="text-[10px] font-bold bg-teal-600 hover:bg-teal-700 text-white px-2.5 py-1 rounded-lg transition">
+                Lançar aporte
+              </button>
+            </div>
+          </div>`).join("");
+
+        resCard.innerHTML = resHeader + `<div>${resRows}</div>`;
+        listEl.appendChild(resCard);
+      }
     }
 
-    function renderIncomesList(allIncomes, totalOutflow, carryIn = 0) {
+    function renderIncomesList(allIncomes, totalOutflowWithReserve, carryIn = 0, pendingInvTotal = 0, cashBalanceReal = 0) {
       const cfg = getConfig() || { user1: "Fabíula", user2: "Samuel" };
       document.getElementById("incUser1Label").innerText = cfg.user1;
       document.getElementById("incUser2Label").innerText = cfg.user2;
@@ -2249,16 +2351,18 @@
       const u1Total = allIncomes.filter(i => i.user === "user1").reduce((a, c) => a + Number(c.amount), 0);
       const u2Total = allIncomes.filter(i => i.user === "user2").reduce((a, c) => a + Number(c.amount), 0);
       const totalInc = allIncomes.reduce((a, c) => a + Number(c.amount), 0);
-      const cashBalance = carryIn + totalInc - totalOutflow;
+      const cashBalance = carryIn + totalInc - totalOutflowWithReserve;
 
       document.getElementById("incUser1Total").innerText = formatBRL(u1Total);
       document.getElementById("incUser2Total").innerText = formatBRL(u2Total);
       const balEl = document.getElementById("incCashBalance");
       balEl.innerText = formatBRL(cashBalance);
       balEl.className = `text-base font-bold ${cashBalance < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'}`;
-      document.getElementById("incCarryHint").innerText = carryIn !== 0
-        ? `inclui ${carryIn > 0 ? "+" : ""}${formatBRL(carryIn)} ant.`
-        : "";
+
+      const hints = [];
+      if (pendingInvTotal > 0) hints.push(`conta: ${formatBRL(cashBalanceReal)}`);
+      if (carryIn !== 0) hints.push(`${carryIn > 0 ? "+" : ""}${formatBRL(carryIn)} ant.`);
+      document.getElementById("incCarryHint").innerText = hints.join(" • ");
 
       const listEl = document.getElementById("incomesList");
       listEl.innerHTML = "";
@@ -2320,6 +2424,21 @@
 
     function filterHistoryByTheme(themeId) { selectedThemeFilter = themeId; switchTab("history"); render(); }
 
+    function findFutureMatchingIncomes(target) {
+      const cleanDesc = (target.desc || "").trim().toLowerCase();
+      return Object.values(appData.incomes || {})
+        .filter(i => {
+          if (i.id === target.id) return false;
+          if (target.type === "recurring" && target.groupId && i.groupId === target.groupId) {
+            return i.monthKey >= target.monthKey;
+          }
+          return i.monthKey > target.monthKey &&
+            (i.desc || "").trim().toLowerCase() === cleanDesc &&
+            i.user === target.user;
+        })
+        .sort((a, b) => a.monthKey.localeCompare(b.monthKey));
+    }
+
     function setIncomeType(type) {
       document.getElementById("incType").value = type;
       const singleBtn = document.getElementById("incTypeSingleBtn");
@@ -2332,9 +2451,10 @@
         : "py-2 px-2 text-xs font-semibold rounded-lg border bg-white dark:bg-zinc-800 text-slate-600 dark:text-zinc-300 border-slate-200 dark:border-zinc-700 transition";
 
       const isEditing = Boolean(document.getElementById("editIncomeId").value);
-      const keepingRecurring = isEditing && editingOriginalIncomeType === "recurring" && type === "recurring";
-      document.getElementById("incRecurringHint").classList.toggle("hidden", type !== "recurring" || keepingRecurring);
-      document.getElementById("incomeEditScopeBox").classList.toggle("hidden", !keepingRecurring);
+      const keepingSameType = isEditing && (type === editingOriginalIncomeType);
+      const showScope = isEditing && keepingSameType && (type === "recurring" || editingIncomeHasFutureMatches);
+      document.getElementById("incRecurringHint").classList.toggle("hidden", type !== "recurring" || (isEditing && editingOriginalIncomeType === "recurring"));
+      document.getElementById("incomeEditScopeBox").classList.toggle("hidden", !showScope);
     }
 
     function openIncomeModal(editId = null) {
@@ -2347,6 +2467,7 @@
         const inc = appData.incomes[editId];
         document.getElementById("editIncomeId").value = editId;
         editingOriginalIncomeType = inc.type || "single";
+        editingIncomeHasFutureMatches = findFutureMatchingIncomes(inc).length > 0;
         document.getElementById("incomeModalTitle").innerText = "Editar Pagamento Recebido";
         document.getElementById("incomeSubmitBtn").innerText = "Salvar Alterações";
         userSelect.value = inc.user;
@@ -2359,6 +2480,7 @@
       } else {
         document.getElementById("editIncomeId").value = "";
         editingOriginalIncomeType = null;
+        editingIncomeHasFutureMatches = false;
         document.getElementById("incomeModalTitle").innerText = "Lançar Pagamento Recebido";
         document.getElementById("incomeSubmitBtn").innerText = "Confirmar Recebimento";
         userSelect.value = cfg.activeUser || "user1";
@@ -2412,32 +2534,24 @@
 
       if (editId && appData.incomes[editId]) {
         const target = appData.incomes[editId];
-        const originalMonthKey = target.monthKey;
         const originalType = target.type || "single";
+        const futureItems = findFutureMatchingIncomes(target);
 
         if (newType === originalType) {
           target.user = user; target.amount = amount; target.date = date; target.monthKey = monthKey; target.desc = desc; target.updatedAt = now;
-          if (originalType === "recurring" && target.groupId) {
-            const scopeEl = document.querySelector('input[name="incomeEditScope"]:checked');
-            if (scopeEl && scopeEl.value === "future") {
-              const futureItems = Object.values(appData.incomes)
-                .filter(i => i.id !== target.id && i.groupId === target.groupId && i.monthKey >= originalMonthKey)
-                .sort((a, b) => a.monthKey.localeCompare(b.monthKey));
-              futureItems.forEach((item, idx) => {
-                const newDate = shiftDateByMonths(date, idx + 1);
-                item.user = user; item.amount = amount; item.desc = desc;
-                item.date = newDate; item.monthKey = newDate.slice(0, 7); item.updatedAt = now;
-              });
-            }
+          const scopeEl = document.querySelector('input[name="incomeEditScope"]:checked');
+          if (scopeEl && scopeEl.value === "future" && futureItems.length > 0) {
+            futureItems.forEach((item, idx) => {
+              const newDate = shiftDateByMonths(date, idx + 1);
+              item.user = user; item.amount = amount; item.desc = desc;
+              item.date = newDate; item.monthKey = newDate.slice(0, 7); item.updatedAt = now;
+            });
           }
         } else {
-          if (originalType === "recurring" && target.groupId) {
-            Object.values(appData.incomes).forEach(item => {
-              if (item.groupId === target.groupId && item.monthKey >= originalMonthKey) markIncomeDeleted(item.id);
-            });
-          } else {
-            markIncomeDeleted(editId);
+          if (originalType === "recurring" && futureItems.length > 0) {
+            futureItems.forEach(item => markIncomeDeleted(item.id));
           }
+          markIncomeDeleted(editId);
           createIncomesByType(newType, { user, amount, date, desc });
         }
         saveData();
@@ -2453,13 +2567,13 @@
     function deleteIncome(id) {
       const target = appData.incomes && appData.incomes[id];
       if (!target) return;
-      if (target.type === "recurring" && target.groupId) {
-        const choice = prompt(`Este é um recebimento fixo mensal.\nDigite 1 para excluir APENAS este mês.\nDigite 2 para excluir ESTE E TODOS OS MESES SEGUINTES.`);
+      const futureItems = findFutureMatchingIncomes(target);
+      if (target.type === "recurring" || futureItems.length > 0) {
+        const choice = prompt(`Existem lançamentos futuros desta entrada.\nDigite 1 para excluir APENAS este mês.\nDigite 2 para excluir ESTE E TODOS OS MESES SEGUINTES.`);
         if (choice === "1") { markIncomeDeleted(id); saveData(); }
         else if (choice === "2") {
-          Object.values(appData.incomes).forEach(item => {
-            if (item.groupId === target.groupId && item.monthKey >= target.monthKey) markIncomeDeleted(item.id);
-          });
+          markIncomeDeleted(id);
+          futureItems.forEach(item => markIncomeDeleted(item.id));
           saveData();
         }
       } else {
