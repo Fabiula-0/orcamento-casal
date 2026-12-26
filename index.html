@@ -1845,12 +1845,16 @@
       orderedThemes.forEach(([tId, theme]) => {
         const themeExps = allExpenses.filter(e => e.themeId === tId);
         const spent = themeExps.reduce((acc, cur) => acc + Number(cur.amount), 0);
-        const spentToDate = themeExps.filter(e => e.date <= todayISO).reduce((acc, cur) => acc + Number(cur.amount), 0);
+        const spentToDate = themeExps
+          .filter(e => e.date <= todayISO && !Boolean(e.isCreditCard))
+          .reduce((acc, cur) => acc + Number(cur.amount), 0);
         const limit = Number(theme.limit);
         if (isInvestmentTheme(theme)) {
           totalInvGoal += limit;
           totalInvSpent += spent;
-          totalInvSpentToDate += themeExps.filter(e => e.date <= todayISO).reduce((acc, cur) => acc + Number(cur.amount), 0);
+          totalInvSpentToDate += themeExps
+            .filter(e => e.date <= todayISO && !Boolean(e.isCreditCard))
+            .reduce((acc, cur) => acc + Number(cur.amount), 0);
           totalInvCommitted += Math.max(spent, limit);
           if (limit > spent) {
             pendingInvThemes.push({ id: tId, name: theme.name, color: theme.color || "#14b8a6", limit, spent, missing: limit - spent });
@@ -1871,6 +1875,7 @@
         }
       });
 
+      const cardInvoicePaidToDate = todayISO >= `${mKey}-${CARD_DUE_DAY}` ? totalCardPosted : 0;
       const totalReceived = allIncomes.reduce((acc, cur) => acc + Number(cur.amount), 0);
       const carryIn = getCarriedBalanceInto(mKey, "realized");
       const carryOutEnabled = isCarryForwardEnabled(mKey);
@@ -1987,7 +1992,7 @@
       const totalReceivedToDate = allIncomes
         .filter(income => income.date <= todayISO)
         .reduce((acc, income) => acc + Number(income.amount), 0);
-      const totalOutflowToDate = totalSpentToDate + totalInvSpentToDate;
+      const totalOutflowToDate = totalSpentToDate + totalInvSpentToDate + cardInvoicePaidToDate;
       const totalRemainingToday = carryIn + totalReceivedToDate - totalOutflowToDate;
       // Saldo real (só o lançado) vs Saldo Caixa Livre (separando a meta de investimento)
       const cashBalanceReal = carryIn + totalReceived - (totalSpent + totalInvSpent);
@@ -2015,7 +2020,7 @@
       remTodayEl.innerText = formatBRL(totalRemainingToday);
       remTodayEl.className = `text-xl sm:text-2xl font-bold mt-0.5 ${totalRemainingToday < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-900 dark:text-white'}`;
       document.getElementById("spentToDateHint").innerText =
-        `recebido ${formatBRL(totalReceivedToDate)} − gastos/aportes ${formatBRL(totalOutflowToDate)}`;
+        `recebido ${formatBRL(totalReceivedToDate)} − saídas ${formatBRL(totalOutflowToDate)} (inclui fatura no vencimento)`;
 
       const remEl = document.getElementById("totalRemaining");
       remEl.innerText = formatBRL(cashBalanceFree);
